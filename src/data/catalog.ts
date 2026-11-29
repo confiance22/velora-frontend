@@ -1,0 +1,217 @@
+import type { Bike } from '../types';
+
+export const BRAND_COLORS = [
+  { name: 'Sky', hex: '#7DD3FC' },
+  { name: 'Slate', hex: '#0F172A' },
+  { name: 'Midnight', hex: '#050505' },
+  { name: 'Pearl White', hex: '#FFFFFF' },
+  { name: 'Ice', hex: '#38BDF8' },
+  { name: 'Cobalt', hex: '#0284C7' },
+];
+
+export const VARIANTS = {
+  city: { name: 'Sky Drift', frame: '#38BDF8', accent: '#7DD3FC', type: 'CITY' },
+  mountain: { name: 'Cobalt Ridge', frame: '#0284C7', accent: '#F8FAFC', type: 'MOUNTAIN' },
+  electric: { name: 'Midnight Volt', frame: '#1E293B', accent: '#0F172A', type: 'ELECTRIC' },
+} as const;
+
+export type VariantKey = keyof typeof VARIANTS;
+
+/** Mirrors the backend dev seeder so the UI works before/without the API. */
+export const CATALOG: Bike[] = [
+  {
+    id: 1,
+    name: 'Sky Drift',
+    type: 'CITY',
+    description: 'Step-through city cruiser with fenders, front rack, kickstand and a belt drive.',
+    pricePerHour: 9,
+    pricePerDay: 49,
+    colorOptions: ['#38BDF8', '#7DD3FC', '#FFFFFF', '#050505'],
+    status: 'AVAILABLE',
+    variant: 'city',
+    accentColor: '#7DD3FC',
+    specs: {
+      frameColor: '#38BDF8',
+      accentColor: '#7DD3FC',
+      wheelDiameter: '0.70 m',
+      tireWidth: '40 mm',
+      wheelbase: '1.08 m',
+      headTubeAngle: '71 deg',
+      seatTubeAngle: '73 deg',
+      bottomBracketHeight: '0.29 m',
+      crankLength: '0.170 m',
+      handlebarWidth: '0.60 m',
+      saddleHeight: '0.92 m',
+      saddleLength: '0.27 m',
+      stemLength: '0.09 m',
+      overallLength: '1.75 m',
+      totalHeight: '1.10 m',
+    },
+  },
+  {
+    id: 2,
+    name: 'Sky Drift Pearl',
+    type: 'CITY',
+    description: 'Pearl-white city cruiser with the same light-line frame and a comfort saddle.',
+    pricePerHour: 10,
+    pricePerDay: 55,
+    colorOptions: ['#FFFFFF', '#38BDF8', '#7DD3FC', '#050505'],
+    status: 'AVAILABLE',
+    variant: 'city',
+    accentColor: '#38BDF8',
+    specs: {
+      frameColor: '#FFFFFF',
+      accentColor: '#38BDF8',
+      wheelDiameter: '0.70 m',
+      tireWidth: '40 mm',
+      wheelbase: '1.08 m',
+      headTubeAngle: '71 deg',
+      seatTubeAngle: '73 deg',
+      bottomBracketHeight: '0.29 m',
+      crankLength: '0.170 m',
+      handlebarWidth: '0.60 m',
+      saddleHeight: '0.92 m',
+      saddleLength: '0.27 m',
+      stemLength: '0.09 m',
+      overallLength: '1.75 m',
+      totalHeight: '1.10 m',
+    },
+  },
+  {
+    id: 3,
+    name: 'Cobalt Ridge',
+    type: 'MOUNTAIN',
+    description: 'Hardtail trail bike with white suspension stanchions, 160 mm rotors and knobby tires.',
+    pricePerHour: 14,
+    pricePerDay: 79,
+    colorOptions: ['#0284C7', '#F8FAFC', '#050505', '#FFFFFF'],
+    status: 'AVAILABLE',
+    variant: 'mountain',
+    accentColor: '#F8FAFC',
+    specs: {
+      frameColor: '#0284C7',
+      accentColor: '#F8FAFC',
+      wheelDiameter: '0.74 m (29 in)',
+      tireWidth: '58 mm',
+      wheelbase: '1.12 m',
+      headTubeAngle: '68 deg',
+      seatTubeAngle: '73 deg',
+      bottomBracketHeight: '0.29 m',
+      crankLength: '0.170 m',
+      handlebarWidth: '0.76 m',
+      saddleHeight: '0.92 m',
+      saddleLength: '0.27 m',
+      stemLength: '0.09 m',
+      brakeRotorDiameter: '0.16 m',
+      overallLength: '1.75 m',
+      totalHeight: '1.10 m',
+    },
+  },
+  {
+    id: 4,
+    name: 'Cobalt Ridge Midnight',
+    type: 'MOUNTAIN',
+    description: 'Midnight-painted trail hardtail with the same suspension fork and turbine chainring.',
+    pricePerHour: 15,
+    pricePerDay: 85,
+    colorOptions: ['#050505', '#0284C7', '#F8FAFC', '#FFFFFF'],
+    status: 'AVAILABLE',
+    variant: 'mountain',
+    accentColor: '#0284C7',
+    specs: {
+      frameColor: '#050505',
+      accentColor: '#0284C7',
+      wheelDiameter: '0.74 m (29 in)',
+      tireWidth: '58 mm',
+      wheelbase: '1.12 m',
+      headTubeAngle: '68 deg',
+      seatTubeAngle: '73 deg',
+      bottomBracketHeight: '0.29 m',
+      crankLength: '0.170 m',
+      handlebarWidth: '0.76 m',
+      saddleHeight: '0.92 m',
+      saddleLength: '0.27 m',
+      stemLength: '0.09 m',
+      brakeRotorDiameter: '0.16 m',
+      overallLength: '1.75 m',
+      totalHeight: '1.10 m',
+    },
+  },
+  {
+    id: 5,
+    name: 'Midnight Volt',
+    type: 'ELECTRIC',
+    description: 'Electric bolt with integrated battery, hub motor, headlight and handlebar display.',
+    pricePerHour: 19,
+    pricePerDay: 109,
+    colorOptions: ['#1E293B', '#0F172A', '#7DD3FC', '#050505'],
+    status: 'AVAILABLE',
+    variant: 'electric',
+    accentColor: '#0F172A',
+    specs: {
+      frameColor: '#1E293B',
+      accentColor: '#0F172A',
+      wheelDiameter: '0.72 m',
+      tireWidth: '62 mm',
+      wheelbase: '1.10 m',
+      headTubeAngle: '71 deg',
+      seatTubeAngle: '73 deg',
+      bottomBracketHeight: '0.29 m',
+      crankLength: '0.170 m',
+      handlebarWidth: '0.68 m',
+      saddleHeight: '0.92 m',
+      saddleLength: '0.27 m',
+      stemLength: '0.09 m',
+      batterySegments: '5',
+      overallLength: '1.75 m',
+      totalHeight: '1.10 m',
+    },
+  },
+  {
+    id: 6,
+    name: 'Midnight Volt Lime',
+    type: 'ELECTRIC',
+    description: 'Second electric bolt with a sky-blue anodised accent and the same battery system.',
+    pricePerHour: 20,
+    pricePerDay: 115,
+    colorOptions: ['#1E293B', '#7DD3FC', '#0F172A', '#050505'],
+    status: 'MAINTENANCE',
+    variant: 'electric',
+    accentColor: '#7DD3FC',
+    specs: {
+      frameColor: '#1E293B',
+      accentColor: '#7DD3FC',
+      wheelDiameter: '0.72 m',
+      tireWidth: '62 mm',
+      wheelbase: '1.10 m',
+      headTubeAngle: '71 deg',
+      seatTubeAngle: '73 deg',
+      bottomBracketHeight: '0.29 m',
+      crankLength: '0.170 m',
+      handlebarWidth: '0.68 m',
+      saddleHeight: '0.92 m',
+      saddleLength: '0.27 m',
+      stemLength: '0.09 m',
+      batterySegments: '5',
+      overallLength: '1.75 m',
+      totalHeight: '1.10 m',
+    },
+  },
+];
+
+export const fallbackBike = (id: number | string | undefined): Bike =>
+  CATALOG.find((b) => b.id === Number(id)) ?? CATALOG[0];
+
+/** Backend bikes do not carry a variant field; derive it from id/type/name. */
+export function variantForBike(bike: Pick<Bike, 'id' | 'type' | 'name'> | undefined): VariantKey {
+  if (!bike) return 'city';
+  if (bike.type === 'ELECTRIC' || /volt/i.test(bike.name)) return 'electric';
+  if (bike.type === 'MOUNTAIN' || /ridge/i.test(bike.name)) return 'mountain';
+  if (bike.id >= 3) return 'mountain';
+  if (bike.id >= 5) return 'electric';
+  return 'city';
+}
+
+export function accentForBike(bike: Bike | undefined): string {
+  return bike?.accentColor ?? bike?.specs?.accentColor ?? VARIANTS[variantForBike(bike)].accent;
+}

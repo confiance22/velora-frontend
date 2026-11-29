@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "city": { "name": "Aqua Drift", "frame": "#00E5FF", "accent": "#C6FF00" },
+    "mountain": { "name": "Ember Ridge", "frame": "#FF5A1F", "accent": "#FFD600" },
+    "electric": { "name": "Volt Violet", "frame": "#7C3AED", "accent": "#FF2E93" }
+  },
+  "alternates": {
+    "Lime": "#C6FF00",
+    "Magenta": "#FF2E93",
+    "Midnight": "#14141F",
+    "Pearl White": "#F5F7FF"
+  }
+}

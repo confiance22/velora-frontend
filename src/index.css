@@ -1,0 +1,117 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --velora-midnight: 244 250 255;
+  --velora-panel: 255 255 255;
+  --velora-pearl: 8 15 23;
+  --velora-white: 8 15 23;
+  --velora-lime: 2 132 199;
+  --velora-orange: 3 105 161;
+  --velora-violet: 14 116 144;
+  --velora-aqua: 7 89 133;
+  --velora-magenta: 2 132 199;
+  --velora-shadow-glass: 0 8px 32px rgba(8, 15, 23, 0.12);
+  --velora-noise-opacity: 0.07;
+  --velora-mesh: radial-gradient(circle at 15% 15%, rgba(125, 211, 252, 0.35), transparent 45%), radial-gradient(circle at 85% 20%, rgba(2, 132, 199, 0.14), transparent 40%), radial-gradient(circle at 50% 100%, rgba(14, 116, 144, 0.1), transparent 45%);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --velora-midnight: 5 7 12;
+  --velora-panel: 14 21 32;
+  --velora-pearl: 245 250 255;
+  --velora-white: 245 250 255;
+  --velora-lime: 125 211 252;
+  --velora-orange: 96 165 250;
+  --velora-violet: 56 189 248;
+  --velora-aqua: 186 230 253;
+  --velora-magenta: 147 197 253;
+  --velora-shadow-glass: 0 8px 32px rgba(0, 0, 0, 0.55);
+  --velora-noise-opacity: 0.16;
+  --velora-mesh: radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.18), transparent 45%), radial-gradient(circle at 85% 20%, rgba(125, 211, 252, 0.1), transparent 40%), radial-gradient(circle at 50% 100%, rgba(2, 132, 199, 0.12), transparent 45%);
+}
+
+html {
+  scroll-behavior: auto;
+  background: rgb(var(--velora-midnight));
+}
+
+body {
+  @apply bg-midnight font-body text-pearl antialiased;
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background-image: var(--velora-mesh);
+  background-attachment: fixed;
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+  background-image: theme('backgroundImage.noise');
+  opacity: var(--velora-noise-opacity);
+  mix-blend-mode: overlay;
+}
+
+::selection {
+  background: rgb(var(--velora-lime));
+  color: rgb(var(--velora-midnight));
+}
+
+::-webkit-scrollbar {
+  width: 9px;
+}
+::-webkit-scrollbar-track {
+  background: rgb(var(--velora-midnight));
+}
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--velora-white) / 0.24);
+  border-radius: 99px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--velora-lime));
+}
+
+@layer components {
+  .glass {
+    @apply border border-white/10 bg-white/[0.045] shadow-glass backdrop-blur-xl;
+  }
+  .glass-strong {
+    @apply border border-white/15 bg-panel/70 shadow-glass backdrop-blur-2xl;
+  }
+  .container-shell {
+    @apply mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12;
+  }
+  .text-gradient {
+    @apply bg-gradient-to-r from-lime via-aqua to-violet bg-clip-text text-transparent;
+  }
+  .focus-ring {
+    @apply outline-none ring-offset-2 ring-offset-midnight focus-visible:ring-2 focus-visible:ring-lime;
+  }
+  .btn-neon {
+    @apply focus-ring relative overflow-hidden rounded-full bg-lime px-7 py-3 font-display text-sm font-bold uppercase tracking-wider text-midnight transition-all duration-300 hover:shadow-glow active:scale-95;
+  }
+}
+
+input[type='date'],
+input[type='datetime-local'] {
+  color-scheme: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
