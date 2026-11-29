@@ -87,7 +87,7 @@ export function HomePage() {
   };
 
   return (
-    <div ref={rootRef} className="relative" style={{ height: `${scrollVh}vh` }}>
+    <div ref={rootRef} data-experience-root className="relative" style={{ height: `${scrollVh}vh` }}>
       <div id="how-it-works" className="pointer-events-none absolute left-0" style={{ top: '86vh' }} aria-hidden="true" />
 
       {/* Scroll-linked overlay in the gap before the final CTA chapter; the 3D score stays untouched. */}

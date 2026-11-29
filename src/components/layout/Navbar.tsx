@@ -3,8 +3,7 @@ import { NavLink, Link, useNavigate, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Menu, X, Bike, UserRound, LayoutDashboard, Smartphone } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
-import { APP_SECTION_PROGRESS } from '../../config/mobile';
-import { scrollToProgress } from '../../experience/scrollState';
+import { scrollToAppSection } from '../../experience/scrollState';
 import { ThemeToggle } from '../ui/ThemeToggle';
 
 const links = [
@@ -24,7 +23,7 @@ export function Navbar() {
     setOpen(false);
     if (location.pathname === '/') {
       event.preventDefault();
-      scrollToProgress(APP_SECTION_PROGRESS);
+      scrollToAppSection();
     }
   };
 

@@ -39,7 +39,9 @@ interface GitHubRelease {
 
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 8000;
-const cacheKey = `velora:release:${GITHUB_REPO}`;
+const APK_ASSET_NAME = 'velora.apk';
+const CHECKSUM_ASSET_NAME = 'velora.apk.sha256';
+const cacheKey = `velora:release:${GITHUB_REPO}:v2`;
 
 function readCache(): ReleaseInfo | null {
   try {
@@ -129,21 +131,24 @@ export function useLatestRelease() {
         if (cancelled) return;
 
         const assets = Array.isArray(release.assets) ? release.assets : [];
-        const apk = assets.find((asset) => typeof asset?.name === 'string' && asset.name.toLowerCase().endsWith('.apk'));
-        const digest = apk?.digest?.match(/^sha256:([a-f0-9]{64})$/i)?.[1]?.toLowerCase() ?? null;
+        const namedAsset = (name: string) =>
+          assets.find((asset) => typeof asset?.name === 'string' && asset.name.toLowerCase() === name);
+        const apk =
+          namedAsset(APK_ASSET_NAME) ??
+          assets.find((asset) => typeof asset?.name === 'string' && asset.name.toLowerCase().endsWith('.apk'));
+        const checksum = namedAsset(CHECKSUM_ASSET_NAME);
+        const digest =
+          apk?.name.toLowerCase() === APK_ASSET_NAME
+            ? (apk.digest?.match(/^sha256:([a-f0-9]{64})$/i)?.[1]?.toLowerCase() ?? null)
+            : null;
 
         let sha256 = digest;
-        if (!sha256) {
-          const checksum = assets.find(
-            (asset) => typeof asset?.name === 'string' && asset.name.toLowerCase() === 'velora.apk.sha256',
-          );
-          if (checksum?.browser_download_url) {
-            try {
-              const text = await withTimeout(getText(checksum.browser_download_url, controller.signal));
-              if (!cancelled) sha256 = text ? checksumFromText(text) : null;
-            } catch {
-              sha256 = null;
-            }
+        if (!sha256 && checksum?.browser_download_url) {
+          try {
+            const text = await withTimeout(getText(checksum.browser_download_url, controller.signal));
+            if (!cancelled) sha256 = text ? checksumFromText(text) : null;
+          } catch {
+            sha256 = null;
           }
         }
         if (cancelled) return;

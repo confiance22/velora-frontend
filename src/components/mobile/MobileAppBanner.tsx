@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowDownToLine, X } from 'lucide-react';
-import { APP_SECTION_PROGRESS, BANNER_DISMISSED_KEY } from '../../config/mobile';
-import { scrollToProgress } from '../../experience/scrollState';
+import { BANNER_DISMISSED_KEY } from '../../config/mobile';
+import { scrollToAppSection } from '../../experience/scrollState';
 
 /** Small, dismissible hint for mobile browsers visiting the home page. */
 export function MobileAppBanner() {
@@ -47,7 +47,7 @@ export function MobileAppBanner() {
             onClick={(event) => {
               if (window.location.pathname === '/') {
                 event.preventDefault();
-                scrollToProgress(APP_SECTION_PROGRESS);
+                scrollToAppSection();
               }
             }}
             className="focus-ring flex min-w-0 flex-1 items-center gap-3 rounded-xl py-1.5"

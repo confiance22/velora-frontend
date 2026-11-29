@@ -2,9 +2,8 @@ import { useEffect, useState, type RefObject } from 'react';
 import {
   AnimatePresence,
   motion,
-  useMotionValueEvent,
+  useMotionValue,
   useReducedMotion,
-  useScroll,
   useTransform,
   type MotionValue,
 } from 'framer-motion';
@@ -32,7 +31,7 @@ import {
   APP_SECTION_PROGRESS,
   APP_SECTION_START,
 } from '../../config/mobile';
-import { scrollToProgress } from '../../experience/scrollState';
+import { scrollToAppSection } from '../../experience/scrollState';
 import { useLatestRelease } from '../../hooks/useLatestRelease';
 
 type Device = 'android' | 'ios' | 'desktop';
@@ -69,23 +68,30 @@ function ReleaseDetails() {
 
   const copyChecksum = async () => {
     if (!info?.sha256) return;
-    try {
-      if (navigator.clipboard?.writeText) {
+    let copiedSuccessfully = false;
+    if (navigator.clipboard?.writeText) {
+      try {
         await navigator.clipboard.writeText(info.sha256);
-      } else {
+        copiedSuccessfully = true;
+      } catch {
+        copiedSuccessfully = false;
+      }
+    }
+    if (!copiedSuccessfully) {
+      try {
         const field = document.createElement('textarea');
         field.value = info.sha256;
         field.style.position = 'fixed';
         field.style.opacity = '0';
         document.body.appendChild(field);
         field.select();
-        document.execCommand('copy');
+        copiedSuccessfully = document.execCommand('copy');
         field.remove();
+      } catch {
+        copiedSuccessfully = false;
       }
-      setCopied(true);
-    } catch {
-      setCopied(false);
     }
+    setCopied(copiedSuccessfully);
   };
 
   const size = formatSize(info?.apkSize ?? null);
@@ -230,41 +236,9 @@ function PhoneMockup({ reduced, tilt }: { reduced: boolean; tilt: MotionValue<nu
   );
 }
 
-interface GetAppSectionProps {
-  /** When provided, the section is revealed just before the final 3D CTA chapter. */
-  rootRef?: RefObject<HTMLDivElement>;
-}
-
-/** Phase 6: premium app download section with a CSS-only 3D phone. */
-export function GetAppSection({ rootRef }: GetAppSectionProps) {
-  const reduced = useReducedMotion() ?? false;
+function AppSectionContent({ reduced, tilt }: { reduced: boolean; tilt: MotionValue<number> }) {
   const [device, setDevice] = useState<Device>('desktop');
   const [installOpen, setInstallOpen] = useState(false);
-  const [active, setActive] = useState(!rootRef);
-  const { scrollYProgress } = useScroll({
-    target: rootRef,
-    offset: ['start start', 'end end'],
-  });
-
-  const opacity = useTransform(
-    scrollYProgress,
-    [APP_SECTION_START - 0.02, APP_SECTION_START + 0.015, APP_SECTION_END - 0.015, APP_SECTION_END],
-    [0, 1, 1, 0],
-  );
-  const y = useTransform(
-    scrollYProgress,
-    [APP_SECTION_START - 0.02, APP_SECTION_START + 0.03, APP_SECTION_END - 0.02, APP_SECTION_END],
-    [36, 0, 0, -24],
-  );
-  const scale = useTransform(scrollYProgress, [APP_SECTION_START - 0.02, APP_SECTION_START + 0.03], [0.98, 1]);
-  const tilt = useTransform(scrollYProgress, [APP_SECTION_START, APP_SECTION_PROGRESS, APP_SECTION_END], [-14, 9, -5]);
-  const qrOpacity = useTransform(scrollYProgress, [APP_SECTION_START + 0.025, APP_SECTION_START + 0.075], [0, 1]);
-
-  useMotionValueEvent(scrollYProgress, 'change', (value) => {
-    if (!rootRef) return;
-    const inBand = value >= APP_SECTION_START - 0.01 && value <= APP_SECTION_END;
-    setActive((current) => (current === inBand ? current : inBand));
-  });
 
   useEffect(() => {
     const agent = navigator.userAgent || '';
@@ -274,14 +248,9 @@ export function GetAppSection({ rootRef }: GetAppSectionProps) {
     setDevice(/Android/i.test(agent) ? 'android' : ios ? 'ios' : 'desktop');
   }, []);
 
-  useEffect(() => {
-    if (!rootRef || window.location.hash !== '#get-the-app') return undefined;
-    const timer = window.setTimeout(() => scrollToProgress(APP_SECTION_PROGRESS), 200);
-    return () => window.clearTimeout(timer);
-  }, [rootRef]);
-
   const qrProminent = device !== 'android';
-  const content = (
+
+  return (
     <div
       className="pointer-events-auto mx-auto w-full overflow-hidden rounded-[1.75rem] border border-lime/20 bg-midnight/85 shadow-[0_30px_120px_rgba(0,0,0,0.38)] backdrop-blur-2xl"
       style={{ contain: 'layout style' }}
@@ -382,11 +351,11 @@ export function GetAppSection({ rootRef }: GetAppSectionProps) {
 
         <div className={`flex flex-col items-center justify-center gap-7 ${qrProminent ? '' : 'lg:justify-center'}`}>
           <PhoneMockup reduced={reduced} tilt={tilt} />
-          <motion.div
+          <div
             className={`w-full max-w-[240px] rounded-3xl border bg-panel/75 p-4 text-center shadow-glass backdrop-blur-xl ${
               qrProminent ? 'border-lime/40 shadow-glow' : 'border-white/15'
             }`}
-            style={{ opacity: rootRef && !reduced ? qrOpacity : 1, contain: 'layout paint style' }}
+            style={{ contain: 'layout paint style' }}
           >
             <div className="mx-auto w-fit rounded-2xl bg-white p-2.5">
               <QRCode value={APK_URL} size={qrProminent ? 108 : 92} bgColor="#ffffff" fgColor="#0F172A" level="M" />
@@ -395,19 +364,66 @@ export function GetAppSection({ rootRef }: GetAppSectionProps) {
               {qrProminent ? 'Scan with your Android phone' : 'Or scan to download'}
             </p>
             <p className="mt-1 text-[10px] text-pearl/50">Opens the latest APK from GitHub</p>
-          </motion.div>
+          </div>
         </div>
       </div>
     </div>
   );
+}
 
-  if (!rootRef) {
-    return (
-      <section id="get-the-app" aria-labelledby="get-app-title" className="container-shell relative z-10 pb-28">
-        {content}
-      </section>
-    );
-  }
+function StaticGetAppSection() {
+  const reduced = useReducedMotion() ?? false;
+  const tilt = useMotionValue(0);
+  return (
+    <section id="get-the-app" aria-labelledby="get-app-title" className="container-shell relative z-10 pb-28">
+      <AppSectionContent reduced={reduced} tilt={tilt} />
+    </section>
+  );
+}
+
+function ScrollLinkedGetAppSection({ rootRef }: { rootRef: RefObject<HTMLDivElement> }) {
+  const reduced = useReducedMotion() ?? false;
+  const [active, setActive] = useState(false);
+  const scrollProgress = useMotionValue(0);
+
+  useEffect(() => {
+    const update = () => {
+      const root = rootRef.current;
+      if (!root) return;
+      const rootTop = root.getBoundingClientRect().top + window.scrollY;
+      const scrollable = Math.max(1, root.offsetHeight - window.innerHeight);
+      const progress = Math.max(0, Math.min(1, (window.scrollY - rootTop) / scrollable));
+      scrollProgress.set(progress);
+      const inBand = progress >= APP_SECTION_START - 0.01 && progress <= APP_SECTION_END;
+      setActive((current) => (current === inBand ? current : inBand));
+    };
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, [rootRef, scrollProgress]);
+
+  const opacity = useTransform(
+    scrollProgress,
+    [APP_SECTION_START - 0.02, APP_SECTION_START + 0.015, APP_SECTION_END - 0.015, APP_SECTION_END],
+    [0, 1, 1, 0],
+  );
+  const y = useTransform(
+    scrollProgress,
+    [APP_SECTION_START - 0.02, APP_SECTION_START + 0.03, APP_SECTION_END - 0.02, APP_SECTION_END],
+    [36, 0, 0, -24],
+  );
+  const scale = useTransform(scrollProgress, [APP_SECTION_START - 0.02, APP_SECTION_START + 0.03], [0.98, 1]);
+  const tilt = useTransform(scrollProgress, [APP_SECTION_START, APP_SECTION_PROGRESS, APP_SECTION_END], [-14, 9, -5]);
+
+  useEffect(() => {
+    if (window.location.hash !== '#get-the-app') return undefined;
+    const timer = window.setTimeout(scrollToAppSection, 150);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   return (
     <>
@@ -429,11 +445,39 @@ export function GetAppSection({ rootRef }: GetAppSectionProps) {
               className="pointer-events-auto max-h-full w-full max-w-6xl overflow-y-auto overscroll-contain"
               style={{ y: reduced ? 0 : y, scale: reduced ? 1 : scale }}
             >
-              {content}
+              <AppSectionContent reduced={reduced} tilt={tilt} />
             </motion.div>
           </motion.section>
         ) : null}
       </AnimatePresence>
     </>
   );
+}
+
+interface GetAppSectionProps {
+  /** When provided, the section is revealed just before the final 3D CTA chapter. */
+  rootRef?: RefObject<HTMLDivElement>;
+}
+
+/** Phase 6: premium app download section with a CSS-only 3D phone. */
+export function GetAppSection({ rootRef }: GetAppSectionProps) {
+  const [ready, setReady] = useState(!rootRef);
+
+  useEffect(() => {
+    if (!rootRef || ready) return undefined;
+    let frame = 0;
+    const check = () => {
+      if (rootRef.current) {
+        setReady(true);
+        return;
+      }
+      frame = window.requestAnimationFrame(check);
+    };
+    check();
+    return () => window.cancelAnimationFrame(frame);
+  }, [rootRef, ready]);
+
+  if (!rootRef) return <StaticGetAppSection />;
+  if (!ready) return null;
+  return <ScrollLinkedGetAppSection rootRef={rootRef} />;
 }

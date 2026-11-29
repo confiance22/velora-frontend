@@ -10,7 +10,7 @@ import { useAppStore } from './store/useAppStore';
 import Experience from './experience/Experience';
 import { StaticFallback } from './experience/ui/StaticFallback';
 import { WarpTransition } from './experience/ui/WarpTransition';
-import { experienceState, setRouteMode, type RouteMode } from './experience/scrollState';
+import { experienceState, scrollToAppSection, setRouteMode, type RouteMode } from './experience/scrollState';
 
 const HomePage = lazy(() => import('./pages/HomePage').then((m) => ({ default: m.HomePage })));
 const FleetPage = lazy(() => import('./pages/FleetPage').then((m) => ({ default: m.FleetPage })));
@@ -66,11 +66,19 @@ function PortalNotFound({ portal }: { portal: 'admin' | 'account' }) {
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
   useEffect(() => {
-    if (hash) {
-      window.setTimeout(() => document.querySelector(hash)?.scrollIntoView({ behavior: 'smooth' }), 120);
-    } else {
-      window.scrollTo(0, 0);
+    if (hash === '#get-the-app') {
+      const timer = window.setTimeout(scrollToAppSection, 120);
+      return () => window.clearTimeout(timer);
     }
+    if (hash) {
+      const timer = window.setTimeout(
+        () => document.querySelector(hash)?.scrollIntoView({ behavior: 'smooth' }),
+        120,
+      );
+      return () => window.clearTimeout(timer);
+    }
+    window.scrollTo(0, 0);
+    return undefined;
   }, [pathname, hash]);
   return null;
 }
