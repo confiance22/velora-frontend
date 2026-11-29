@@ -26,7 +26,7 @@ The app opens at `http://localhost:5173`.
 
 ## Vercel deployment
 
-This repository is configured for Vercel through [`vercel.json`](./vercel.json). Connect `confiance22/velora-frontend` to the existing Vercel project using the GitHub integration so every push to `main` deploys automatically. Production builds already default to `https://velora-backend.fly.dev/api`; set `VITE_API_URL` only if you need a different backend.
+This repository is configured for Vercel through [`vercel.json`](./vercel.json). Connect `confiance22/velora-frontend` to the existing Vercel project using the GitHub integration so every push to `main` deploys automatically. Production builds read [`.env.production`](./.env.production) and default to `https://velora-backend.fly.dev/api`; set `VITE_API_URL` in the Vercel project only if you need a different backend.
 
 The backend must allow the deployed Vercel origin in `VELORA_CORS_ORIGINS`.
 
