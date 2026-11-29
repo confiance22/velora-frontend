@@ -24,6 +24,12 @@ The app opens at `http://localhost:5173`.
 | --- | --- | --- |
 | `VITE_API_URL` | `http://localhost:8080/api` | Backend base URL |
 
+## Vercel deployment
+
+This repository is configured for Vercel through [`vercel.json`](./vercel.json). Connect `confiance22/velora-frontend` to a Vercel project using the GitHub integration, then set the project environment variable `VITE_API_URL` to the deployed API base, for example `https://velora-backend.fly.dev/api`. Vercel then builds and deploys automatically on every push to `main`.
+
+The backend must allow the deployed Vercel origin in `VELORA_CORS_ORIGINS`.
+
 ## Routes
 
 - Public: `/`, `/bikes`, `/bikes/:id`, `/book/:id`, `/about`, `/contact`
