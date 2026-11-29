@@ -14,7 +14,7 @@ import { Particles } from './World/Particles';
 import { FpsOverlay } from './ui/FpsOverlay';
 import { StaticFallback } from './ui/StaticFallback';
 import { experienceState, type RouteMode } from './scrollState';
-import { sampleExperience } from './timeline';
+import { RIDE_TUNING, rideBlend, sampleExperience } from './timeline';
 import { useExperienceStore } from './store';
 import { useAppStore } from '../store/useAppStore';
 
@@ -104,15 +104,20 @@ function Effects({ lowPower, light }: { lowPower: boolean; light: boolean }) {
   useFrame(() => {
     const sample = sampleExperience(experienceState.progress);
     const qualityScale = perf === 'low' ? 0.58 : perf === 'medium' ? 0.82 : 1;
-    const speed = Math.min(1, Math.abs(experienceState.velocity) / 2.5);
+    const speed = Math.min(1, Math.abs(experienceState.dampedVelocity) / 2.2);
+    const rideKick =
+      rideBlend(experienceState.progress) *
+      Math.min(1, Math.abs(experienceState.worldSpeed - RIDE_TUNING.cruiseSpeed) / 12);
     const themeScale = light ? 0.4 : 1;
-    if (bloom.current) bloom.current.intensity = sample.effects.bloom * qualityScale * themeScale;
+    if (bloom.current) bloom.current.intensity = (sample.effects.bloom + rideKick * 0.22) * qualityScale * themeScale;
     if (chromatic.current?.offset) {
-      const amount = experienceState.reducedMotion ? 0 : (sample.effects.chromatic + speed * 0.0012) * themeScale;
+      const amount = experienceState.reducedMotion
+        ? 0
+        : (sample.effects.chromatic + speed * 0.0012 + rideKick * 0.0004) * themeScale;
       chromatic.current.offset.set(amount, amount * 0.55);
     }
-    if (noise.current) noise.current.opacity = (0.028 + speed * 0.018) * (light ? 0.3 : 1);
-    if (vignette.current) vignette.current.darkness = (0.7 + speed * 0.12) * (light ? 0.2 : 1);
+    if (noise.current) noise.current.opacity = (0.028 + speed * 0.018 + rideKick * 0.01) * (light ? 0.3 : 1);
+    if (vignette.current) vignette.current.darkness = (0.7 + speed * 0.12 + rideKick * 0.06) * (light ? 0.2 : 1);
   });
 
   return (
@@ -163,8 +168,12 @@ export default function Experience({ mode }: ExperienceProps) {
   const lowPower = perf === 'low' || (typeof window !== 'undefined' && window.innerWidth < 768);
 
   useEffect(() => {
-    experienceState.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduceQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    experienceState.reducedMotion = reduceQuery.matches;
     experienceState.lowPower = window.innerWidth < 768;
+    const onReduceChange = () => {
+      experienceState.reducedMotion = reduceQuery.matches;
+    };
     const onPointerMove = (event: PointerEvent) => {
       experienceState.pointerX = (event.clientX / window.innerWidth) * 2 - 1;
       experienceState.pointerY = -((event.clientY / window.innerHeight) * 2 - 1);
@@ -174,9 +183,11 @@ export default function Experience({ mode }: ExperienceProps) {
       experienceState.scrollHeight = document.documentElement.scrollHeight - window.innerHeight;
     };
     onResize();
+    reduceQuery.addEventListener('change', onReduceChange);
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('resize', onResize);
     return () => {
+      reduceQuery.removeEventListener('change', onReduceChange);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('resize', onResize);
     };
@@ -195,7 +206,7 @@ export default function Experience({ mode }: ExperienceProps) {
     <>
       <Canvas
         className="!fixed !inset-0 !z-0"
-        dpr={[1, lowPower ? 1.5 : 2]}
+        dpr={[1, lowPower ? 1.25 : 1.75]}
         shadows={!lowPower}
         gl={{ antialias: !lowPower, alpha: false, powerPreference: 'high-performance', stencil: false }}
         camera={{ position: [3.25, 1.85, 5.4], fov: 42, near: 0.05, far: 160 }}

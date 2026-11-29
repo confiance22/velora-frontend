@@ -9,6 +9,7 @@ import { ScrollHint } from '../experience/ui/ScrollHint';
 import { experienceState, setRouteMode } from '../experience/scrollState';
 import { chapterAt, PALETTE } from '../experience/timeline';
 import { useExperienceStore } from '../experience/store';
+import { GetAppSection } from '../components/mobile/GetAppSection';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -89,6 +90,9 @@ export function HomePage() {
     <div ref={rootRef} className="relative" style={{ height: `${scrollVh}vh` }}>
       <div id="how-it-works" className="pointer-events-none absolute left-0" style={{ top: '86vh' }} aria-hidden="true" />
 
+      {/* Scroll-linked overlay in the gap before the final CTA chapter; the 3D score stays untouched. */}
+      <GetAppSection rootRef={rootRef} />
+
       <div className="pointer-events-none fixed inset-0 z-10">
         <ChapterText />
       </div>
@@ -103,7 +107,7 @@ export function HomePage() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 18 }}
             transition={{ duration: 0.45 }}
-            className="fixed bottom-8 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full border border-white/15 bg-midnight/70 p-2 backdrop-blur-2xl"
+            className="fixed bottom-8 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full border border-pearl/15 bg-midnight/85 p-2 backdrop-blur-2xl"
             aria-label="Frame color switcher"
           >
             {SWATCHES.map((swatch) => (
@@ -122,7 +126,7 @@ export function HomePage() {
             <button
               type="button"
               onClick={resumeTimeline}
-              className="focus-ring ml-1 rounded-full border border-white/15 px-3 py-2 font-display text-[10px] font-bold uppercase tracking-[0.18em] text-white/60 hover:border-lime/50 hover:text-lime"
+              className="focus-ring ml-1 rounded-full border border-pearl/15 px-3 py-2 font-display text-[10px] font-bold uppercase tracking-[0.18em] text-pearl/60 hover:border-lime/50 hover:text-lime"
             >
               Auto
             </button>

@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { experienceState } from './scrollState';
-import { chapterAt, sampleExperience } from './timeline';
+import { RIDE_TUNING, rideBlend, sampleExperience } from './timeline';
 
 interface DetailView {
   position: THREE.Vector3;
@@ -35,7 +35,6 @@ export function CameraRig() {
     const d = Math.min(delta, 0.05);
     const mode = experienceState.routeMode;
     const reduced = experienceState.reducedMotion;
-    const speed = Math.min(1, Math.abs(experienceState.velocity) / 2.5);
 
     if (mode === 'home') {
       const sample = sampleExperience(experienceState.progress);
@@ -46,21 +45,29 @@ export function CameraRig() {
       desiredPosition.copy(desiredTarget).add(orbitOffset);
       desiredFov.value = sample.camera.fov;
 
-      if (chapterAt(experienceState.progress) === 4) {
-        desiredFov.value += speed * 18;
-        desiredPosition.z -= speed * 0.55;
+      const ride = rideBlend(experienceState.progress);
+      if (ride > 0.001) {
+        const s = experienceState;
+        // Every ride offset is a function of signed world distance or damped
+        // scroll velocity, so reversing the scroll retraces the exact frame.
+        desiredPosition.x += Math.sin(s.worldDistance * RIDE_TUNING.lateralRate) * RIDE_TUNING.lateralDrift * ride;
+        desiredPosition.y += Math.sin(s.worldDistance * 1.1) * 0.018 * ride;
+        const kick = Math.min(1, Math.abs(s.dampedVelocity) / 1.8);
+        desiredFov.value = THREE.MathUtils.lerp(desiredFov.value, RIDE_TUNING.fovMin, ride);
+        desiredFov.value = THREE.MathUtils.lerp(desiredFov.value, RIDE_TUNING.fovMax, ride * kick);
+        desiredPosition.z -= ride * Math.max(0, s.worldSpeed - RIDE_TUNING.cruiseSpeed) * 0.035;
         if (!reduced) {
-          const shake = speed * 0.045;
-          desiredPosition.x += Math.sin(state.clock.elapsedTime * 37) * shake;
-          desiredPosition.y += Math.cos(state.clock.elapsedTime * 41) * shake * 0.7;
-          desiredPosition.x += Math.sin(experienceState.progress * 90) * 0.16;
+          const shake = ride * kick * 0.035;
+          desiredPosition.x += Math.sin(s.worldDistance * 3.1) * shake;
+          desiredPosition.y += Math.cos(s.worldDistance * 3.7) * shake * 0.6;
         }
       }
 
       if (!reduced) {
-        desiredPosition.x += experienceState.pointerX * 0.2;
-        desiredPosition.y += experienceState.pointerY * 0.11;
-        desiredTarget.x += experienceState.pointerX * 0.07;
+        const parallax = 1 - ride * 0.7;
+        desiredPosition.x += experienceState.pointerX * 0.2 * parallax;
+        desiredPosition.y += experienceState.pointerY * 0.11 * parallax;
+        desiredTarget.x += experienceState.pointerX * 0.07 * parallax;
       }
     } else if (mode === 'fleet') {
       const t = state.clock.elapsedTime * (reduced ? 0 : 0.12);

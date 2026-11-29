@@ -3,6 +3,7 @@ import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
+import { MobileAppBanner } from './components/mobile/MobileAppBanner';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { Loader } from './components/ui/Loader';
 import { useAppStore } from './store/useAppStore';
@@ -121,6 +122,7 @@ export default function App() {
       <ScrollToTop />
       {webgl && !isPortal && <Experience mode={mode} />}
       {!isPortal && <Navbar />}
+      {!isPortal && mode === 'home' && <MobileAppBanner />}
       <AnimatePresence mode="wait">
         <motion.main
           key={location.pathname}

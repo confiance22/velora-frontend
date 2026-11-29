@@ -38,6 +38,38 @@ export interface Chapter {
 export const PALETTE = ['#7DD3FC', '#0284C7', '#1E293B', '#38BDF8', '#0F172A'] as const;
 
 /**
+ * Ride chapter tuning. `cruiseSpeed` is the idle world speed in m/s; scroll
+ * velocity is damped, signed and added on top, so scrolling up can reverse the
+ * whole corridor and every rotating part.
+ */
+export const RIDE_TUNING = {
+  cruiseSpeed: 2.6,
+  velocityScale: 6.4,
+  maxForward: 15,
+  maxReverse: -9,
+  speedDamping: 4.2,
+  fovMin: 45,
+  fovMax: 72,
+  camera: [0.62, 0.72, 2.55] as Vec3,
+  cameraTarget: [0.18, 0.5, -6] as Vec3,
+  lateralDrift: 0.22,
+  lateralRate: 0.42,
+  bikeYaw: Math.PI / 2,
+  bob: 0.012,
+  bank: 0.075,
+  steer: 0.075,
+  curveRate: 0.34,
+  blendIn: [0.45, 0.53] as const,
+  blendOut: [0.665, 0.7] as const,
+} as const;
+
+export function rideBlend(progress: number): number {
+  const p = Math.max(0, Math.min(1, progress));
+  return smoothstep((p - RIDE_TUNING.blendIn[0]) / (RIDE_TUNING.blendIn[1] - RIDE_TUNING.blendIn[0]))
+    * (1 - smoothstep((p - RIDE_TUNING.blendOut[0]) / (RIDE_TUNING.blendOut[1] - RIDE_TUNING.blendOut[0])));
+}
+
+/**
  * The eight-choryography master config. Change ranges, framing, transforms,
  * colors and effect strengths here; every 3D system samples this object.
  */
@@ -87,10 +119,10 @@ export const chapters: Chapter[] = [
     label: 'Feel the Speed',
     start: 0.5,
     end: 0.68,
-    camera: { position: [0.12, 1.0, 3.45], target: [0, 0.62, -6], fov: 52, orbit: 0 },
-    bike: { position: [0, -0.12, 0], rotation: [0, 0.06, 0], scale: 0.98, explode: 0, color: '#050505', accent: '#0F172A' },
-    environment: { fogColor: '#05020b', fogDensity: 0.045, lightColor: '#0F172A', bgGlow: 1 },
-    effects: { bloom: 1.25, chromatic: 0.0018, dof: 0 },
+    camera: { position: [0.62, 0.72, 2.55], target: [0.18, 0.5, -6], fov: 45, orbit: 0 },
+    bike: { position: [0.12, 0, 0], rotation: [0, Math.PI / 2, 0], scale: 0.98, explode: 0, color: '#050505', accent: '#38BDF8' },
+    environment: { fogColor: '#05020b', fogDensity: 0.045, lightColor: '#38BDF8', bgGlow: 1 },
+    effects: { bloom: 1.25, chromatic: 0.0016, dof: 0 },
   },
   {
     id: 'SHOWROOM',

@@ -28,6 +28,7 @@ export function Studio() {
   const ringMaterial = useRef<THREE.MeshBasicMaterial>(null);
   const crystals = useRef<THREE.Group>(null);
   const rimLight = useRef<THREE.PointLight>(null);
+  const lastProgress = useRef(experienceState.progress);
   const targetAccent = useMemo(() => new THREE.Color('#38BDF8'), []);
   const glowMaterial = useMemo(() => createFresnelGlowMaterial('#38BDF8'), []);
 
@@ -37,34 +38,45 @@ export function Studio() {
 
   useEffect(() => () => glowMaterial.dispose(), [glowMaterial]);
 
-  useFrame((state, delta) => {
+  useEffect(() => {
+    crystals.current?.children.forEach((child) => {
+      child.userData.baseY = child.position.y;
+    });
+  }, []);
+
+  useFrame((_, delta) => {
     const s = experienceState;
     const d = Math.min(delta, 0.05);
     const motion = s.reducedMotion ? 0 : 1;
     const ease = 1 - Math.exp(-d * 3.5);
+    const scrollDelta = s.progress - lastProgress.current;
+    lastProgress.current = s.progress;
 
     targetAccent.set(s.accent);
-    glowMaterial.uniforms.uTime.value += d * motion;
+    glowMaterial.uniforms.uScroll.value = s.progress * 10 + s.dampedVelocity * 0.6;
     glowMaterial.uniforms.uProgress.value = s.progress;
     (glowMaterial.uniforms.uColor.value as THREE.Color).lerp(targetAccent, ease);
 
     if (groundRing.current) {
-      const pulse = 1 + Math.sin(state.clock.elapsedTime * 1.6) * 0.045 * motion;
+      const pulse = 1 + Math.sin(s.progress * 18 + s.dampedVelocity * 0.8) * 0.045 * motion;
       groundRing.current.scale.setScalar(pulse);
     }
     if (ringMaterial.current) ringMaterial.current.color.lerp(targetAccent, ease);
 
     if (rimLight.current) {
       rimLight.current.color.lerp(targetAccent, ease);
-      rimLight.current.intensity = (lowPower ? 1.4 : 2.2) + Math.sin(state.clock.elapsedTime * 1.3) * 0.22 * motion;
+      rimLight.current.intensity =
+        (lowPower ? 1.4 : 2.2) + Math.sin(s.progress * 14 + s.dampedVelocity * 0.7) * 0.22 * motion;
     }
 
     if (crystals.current) {
-      if (!s.reducedMotion) crystals.current.rotation.y += d * 0.05;
+      crystals.current.rotation.y += scrollDelta * 2.4 * motion;
       crystals.current.children.forEach((child, index) => {
         if (s.reducedMotion) return;
-        child.rotation.y += d * (0.11 + index * 0.025);
-        child.rotation.x += d * 0.04;
+        child.rotation.y += scrollDelta * (1.8 + index * 0.4);
+        child.rotation.x += scrollDelta * 0.7;
+        const baseY = typeof child.userData.baseY === 'number' ? child.userData.baseY : child.position.y;
+        child.position.y = baseY + Math.sin(s.progress * 16 + index * 1.3) * 0.035;
       });
     }
   });
@@ -81,7 +93,7 @@ export function Studio() {
         <meshStandardMaterial color="#080911" roughness={0.34} metalness={0.52} />
       </mesh>
 
-      {/* Ground ring */}
+      {/* Ground rings */}
       <mesh ref={groundRing} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 0]}>
         <ringGeometry args={[4.55, 4.7, 96]} />
         <meshBasicMaterial ref={ringMaterial} color="#38BDF8" toneMapped={false} transparent opacity={0.9} side={THREE.DoubleSide} />

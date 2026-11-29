@@ -45,21 +45,22 @@ export function Showroom() {
     [],
   );
 
-  useFrame((state, delta) => {
+  useFrame((_, delta) => {
     const s = experienceState;
     const d = Math.min(delta, 0.05);
     const ease = 1 - Math.exp(-d * 3);
+    const motion = s.reducedMotion ? 0 : 1;
     accentTarget.set(s.accent);
 
     if (turntable.current) {
       const localProgress = THREE.MathUtils.clamp((s.progress - 0.68) / 0.14, 0, 1);
       const spin = localProgress * Math.PI * 2;
-      const drift = s.reducedMotion ? 0 : Math.sin(state.clock.elapsedTime * 0.25) * 0.045;
+      const drift = Math.sin(s.progress * 12 + s.dampedVelocity * 0.4) * 0.045 * motion;
       turntable.current.rotation.y = spin + drift;
     }
     if (centerLight.current) {
       centerLight.current.color.lerp(accentTarget, ease);
-      centerLight.current.intensity = 1.4 + (s.reducedMotion ? 0 : Math.sin(state.clock.elapsedTime * 1.5) * 0.2);
+      centerLight.current.intensity = 1.4 + Math.sin(s.progress * 16 + s.dampedVelocity * 0.5) * 0.2 * motion;
     }
 
     DISPLAYS.forEach((display, index) => {
@@ -70,7 +71,7 @@ export function Showroom() {
       if (group) {
         const next = THREE.MathUtils.damp(group.scale.x, targetScale, 4, d);
         group.scale.setScalar(next);
-        if (!s.reducedMotion) group.position.y = 0.46 + Math.sin(state.clock.elapsedTime * 1.1 + index) * 0.035;
+        group.position.y = 0.46 + Math.sin(s.progress * 34 + index * 1.7 + s.dampedVelocity * 0.6) * 0.035 * motion;
       }
       if (light) light.intensity = THREE.MathUtils.damp(light.intensity, active ? 3.2 : 0.75, 4, d);
     });

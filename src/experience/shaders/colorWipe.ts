@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 
 /**
- * Diagonal two-tone wipe used for horizons and transition planes.
- * Driven by uTime / uColor / uProgress (plus uAccent and uOpacity).
+ * Diagonal two-tone wipe used for horizons and transition planes. The fine
+ * grain is driven by the signed scroll signal instead of wall-clock time.
  */
 const vertexShader = /* glsl */ `
   varying vec2 vUv;
@@ -17,7 +17,7 @@ const fragmentShader = /* glsl */ `
   precision highp float;
 
   varying vec2 vUv;
-  uniform float uTime;
+  uniform float uScroll;
   uniform float uProgress;
   uniform float uOpacity;
   uniform vec3 uColor;
@@ -28,10 +28,9 @@ const fragmentShader = /* glsl */ `
     float edge = smoothstep(uProgress - 0.14, uProgress + 0.14, diagonal);
     vec3 col = mix(uColor, uAccent, edge);
 
-    // Bright seam at the wipe boundary.
     float band = exp(-pow((diagonal - uProgress) * 13.0, 2.0));
     col += uAccent * band * 0.55;
-    col *= 0.9 + 0.1 * sin(uTime * 1.6 + vUv.x * 7.0);
+    col *= 0.9 + 0.1 * sin(uScroll * 1.6 + vUv.x * 7.0);
 
     float fade = smoothstep(0.0, 0.2, vUv.y) * (1.0 - smoothstep(0.8, 1.0, vUv.y));
     float alpha = (0.2 + band * 0.55) * fade * uOpacity;
@@ -44,7 +43,7 @@ const fragmentShader = /* glsl */ `
 export function createColorWipeMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
-      uTime: { value: 0 },
+      uScroll: { value: 0 },
       uColor: { value: new THREE.Color('#050505') },
       uAccent: { value: new THREE.Color('#0F172A') },
       uProgress: { value: 0.5 },

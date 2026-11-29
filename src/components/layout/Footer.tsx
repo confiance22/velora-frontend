@@ -31,6 +31,7 @@ export function Footer() {
             <li><Link className="hover:text-lime" to="/bikes">The fleet</Link></li>
             <li><Link className="hover:text-lime" to="/about">About VELORA</Link></li>
             <li><Link className="hover:text-lime" to="/contact">Contact us</Link></li>
+            <li><Link className="hover:text-lime" to="/#get-the-app">Get the App</Link></li>
             <li><Link className="hover:text-lime" to="/#pricing">Pricing</Link></li>
             <li><Link className="hover:text-lime" to="/account/bookings">My rides</Link></li>
           </ul>

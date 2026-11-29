@@ -191,7 +191,8 @@ export function ChapterText() {
       const current = CHAPTERS[experienceState.activeChapter] ?? CHAPTERS[0];
       const span = Math.max(0.001, current.end - current.start);
       const local = clamp01((progress - current.start) / span);
-      const offset = (0.5 - local) * 16;
+      const velocityLean = Math.max(-1, Math.min(1, experienceState.dampedVelocity)) * -4;
+      const offset = (0.5 - local) * 16 + velocityLean;
       if (parallaxRef.current) {
         const still = prefersReduced || experienceState.reducedMotion;
         parallaxRef.current.style.transform = still ? '' : `translate3d(0, ${offset.toFixed(2)}px, 0)`;
@@ -208,7 +209,20 @@ export function ChapterText() {
 
   return (
     <div className="pointer-events-none fixed inset-0 z-10">
-      <div className="container-shell flex h-full items-end pb-24 sm:items-center sm:pb-12">
+      <div
+        aria-hidden="true"
+        className="absolute inset-y-0 left-0 w-full sm:w-[min(64vw,780px)]"
+        style={{
+          background:
+            'linear-gradient(90deg, rgb(var(--velora-midnight) / 0.9) 0%, rgb(var(--velora-midnight) / 0.52) 58%, transparent 100%)',
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 bottom-0 h-56 sm:hidden"
+        style={{ background: 'linear-gradient(0deg, rgb(var(--velora-midnight) / 0.88), transparent)' }}
+      />
+      <div className="container-shell relative flex h-full items-end pb-24 sm:items-center sm:pb-12">
         <AnimatePresence mode="wait">
           <motion.div
             key={chapter.id}
@@ -258,7 +272,7 @@ export function ChapterText() {
               </Heading>
             </div>
 
-            <motion.p variants={variants.copy} className="mt-6 max-w-xl text-base leading-relaxed text-white/65 sm:text-lg">
+            <motion.p variants={variants.copy} className="mt-6 max-w-xl text-base leading-relaxed text-pearl/70 sm:text-lg">
               {chapter.body}
             </motion.p>
 
@@ -273,7 +287,7 @@ export function ChapterText() {
 
             <motion.div
               variants={variants.copy}
-              className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/10 pt-4 font-display text-[10px] font-bold uppercase tracking-[0.22em] text-white/40"
+              className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-pearl/10 pt-4 font-display text-[10px] font-bold uppercase tracking-[0.22em] text-pearl/50"
             >
               <span className="text-lime">Chapter {chapter.number} / 08</span>
               <span>{chapter.spec}</span>

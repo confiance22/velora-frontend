@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 
 /**
- * View-dependent rim glow for crystals, rings and emissive particles.
- * Driven by uTime / uColor / uProgress (plus uOpacity).
+ * View-dependent rim glow for crystals and portal cores. `uScroll` is a
+ * signed scroll signal, so the pulse reverses with the user's scroll.
  */
 const vertexShader = /* glsl */ `
   varying vec3 vNormalView;
@@ -29,7 +29,7 @@ const fragmentShader = /* glsl */ `
 
   varying vec3 vNormalView;
   varying vec3 vViewDir;
-  uniform float uTime;
+  uniform float uScroll;
   uniform float uProgress;
   uniform float uOpacity;
   uniform vec3 uColor;
@@ -37,7 +37,7 @@ const fragmentShader = /* glsl */ `
   void main() {
     float facing = clamp(dot(normalize(vNormalView), normalize(vViewDir)), 0.0, 1.0);
     float fresnel = pow(1.0 - facing, 2.3);
-    float pulse = 0.86 + 0.14 * sin(uTime * 2.1 + uProgress * 6.2831);
+    float pulse = 0.86 + 0.14 * sin(uScroll * 2.1 + uProgress * 6.2831);
 
     vec3 col = uColor * (0.3 + fresnel * 1.9) * pulse;
     float alpha = fresnel * uOpacity;
@@ -50,7 +50,7 @@ const fragmentShader = /* glsl */ `
 export function createFresnelGlowMaterial(color = '#38BDF8'): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
-      uTime: { value: 0 },
+      uScroll: { value: 0 },
       uColor: { value: new THREE.Color(color) },
       uProgress: { value: 0 },
       uOpacity: { value: 0.9 },

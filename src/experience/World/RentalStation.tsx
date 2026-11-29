@@ -98,19 +98,24 @@ export function RentalStation() {
     };
   }, [pathGeometry, glowGeometry, pathMaterial, glowMaterial]);
 
-  useFrame((state, delta) => {
+  useFrame((_, delta) => {
     const s = experienceState;
     const d = Math.min(delta, 0.05);
     const ease = 1 - Math.exp(-d * 3);
+    const motion = s.reducedMotion ? 0 : 1;
     accentTarget.set(s.accent);
     pathMaterial.color.lerp(accentTarget, ease);
     glowMaterial.color.lerp(accentTarget, ease);
+    const speedGlow = Math.min(Math.abs(s.dampedVelocity) / 2.5, 1);
+    pathMaterial.opacity = 0.72 + speedGlow * 0.24;
+    glowMaterial.opacity = 0.13 + speedGlow * 0.1;
 
     PANELS.forEach((panel, index) => {
       const group = panelGroups.current[index];
       if (!group) return;
-      group.position.y = panel.position[1] + (s.reducedMotion ? 0 : Math.sin(state.clock.elapsedTime * 0.9 + index * 1.4) * 0.07);
-      if (!s.reducedMotion) group.rotation.y = panel.tilt + Math.sin(state.clock.elapsedTime * 0.45 + index) * 0.025;
+      const wave = Math.sin(s.progress * 24 + index * 1.4 - s.dampedVelocity * 0.5) * 0.07 * motion;
+      group.position.y = panel.position[1] + wave;
+      group.rotation.y = panel.tilt + Math.sin(s.progress * 12 + index) * 0.025 * motion;
     });
 
     if (bike.current) {
@@ -119,7 +124,7 @@ export function RentalStation() {
       const tangent = curve.getTangentAt(t);
       bike.current.position.set(point.x, point.y + 0.26, point.z);
       bike.current.rotation.y = Math.atan2(-tangent.z, tangent.x);
-      bike.current.rotation.z = s.reducedMotion ? 0 : Math.sin(state.clock.elapsedTime * 2 + t * 6) * 0.02;
+      bike.current.rotation.z = Math.sin(s.progress * 32 + t * 6 + s.dampedVelocity * 0.8) * 0.02 * motion;
     }
   });
 

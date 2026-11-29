@@ -11,6 +11,11 @@ export type Quality = 'high' | 'medium' | 'low';
 interface ExperienceState {
   progress: number;
   velocity: number;
+  /** Damped signed scroll velocity and the resulting world speed in m/s. */
+  dampedVelocity: number;
+  worldSpeed: number;
+  /** Signed distance travelled by the recycled world, used for exact wheel rotation. */
+  worldDistance: number;
   activeChapter: number;
   routeMode: RouteMode;
   pointerX: number;
@@ -31,6 +36,9 @@ interface ExperienceState {
 export const experienceState: ExperienceState = {
   progress: 0,
   velocity: 0,
+  dampedVelocity: 0,
+  worldSpeed: 2.6,
+  worldDistance: 0,
   activeChapter: 0,
   routeMode: 'home',
   pointerX: 0,

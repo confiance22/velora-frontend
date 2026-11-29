@@ -107,7 +107,7 @@ export function Portal() {
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }, [particles, instanceColor]);
 
-  useFrame((state, delta) => {
+  useFrame((_, delta) => {
     const s = experienceState;
     const d = Math.min(delta, 0.05);
     const ease = 1 - Math.exp(-d * 3);
@@ -116,6 +116,7 @@ export function Portal() {
     const inPortalChapter = s.activeChapter === 7;
     const intensity = Math.max(0.22, near * exitFade, inPortalChapter ? 1 : 0);
     const motion = s.reducedMotion ? 0 : 1;
+    const scroll = s.progress * 14 + s.dampedVelocity * 0.8;
 
     targetColor.set(s.accent);
     mainMaterial.color.lerp(targetColor, ease);
@@ -125,36 +126,34 @@ export function Portal() {
     particleMaterial.opacity = 0.28 + intensity * 0.62;
 
     (horizonMaterial.uniforms.uColor.value as THREE.Color).lerp(targetColor, ease);
-    horizonMaterial.uniforms.uTime.value += d * motion;
+    horizonMaterial.uniforms.uScroll.value = scroll;
     horizonMaterial.uniforms.uProgress.value = s.progress;
     horizonMaterial.uniforms.uOpacity.value = 0.35 + intensity * 0.65;
 
     (coreMaterial.uniforms.uColor.value as THREE.Color).lerp(targetColor, ease);
-    coreMaterial.uniforms.uTime.value += d * motion;
+    coreMaterial.uniforms.uScroll.value = scroll;
     coreMaterial.uniforms.uProgress.value = s.progress;
     coreMaterial.uniforms.uOpacity.value = 0.2 + intensity * 0.7;
 
     if (rings.current) {
-      const pulse = 1 + Math.sin(state.clock.elapsedTime * 1.25) * 0.025 * motion;
+      const pulse = 1 + Math.sin(scroll * 1.25) * 0.025 * motion;
       rings.current.scale.setScalar((0.94 + intensity * 0.14) * pulse);
-      if (!s.reducedMotion) {
-        rings.current.rotation.z += d * 0.06;
-        rings.current.children.forEach((child, index) => {
-          child.rotation.x += d * (index === 0 ? 0.02 : -0.03);
-        });
-      }
+      rings.current.rotation.z = (s.progress * 0.42 + s.dampedVelocity * 0.05) * motion;
+      rings.current.children.forEach((child, index) => {
+        child.rotation.x = (index === 0 ? 0.12 : -0.16) + (s.progress * (index === 0 ? 0.18 : -0.24)) * motion;
+      });
     }
 
     if (particleMesh.current) {
       particles.forEach((particle, index) => {
         const radius = particle.radius * (0.62 + intensity * 0.55);
-        const spin = motion ? state.clock.elapsedTime * 0.06 : 0;
+        const spin = (scroll * 0.06 + index * 0.1) * motion;
         dummy.position.set(
           particle.direction.x * radius,
           particle.direction.y * radius,
           particle.direction.z * radius,
         );
-        dummy.rotation.set(spin + index * 0.1, spin, 0);
+        dummy.rotation.set(spin, spin * 0.7, 0);
         dummy.scale.setScalar(particle.size * (0.7 + intensity * 0.6));
         dummy.updateMatrix();
         particleMesh.current?.setMatrixAt(index, dummy.matrix);

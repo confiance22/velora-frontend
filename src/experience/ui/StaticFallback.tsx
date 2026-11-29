@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, Bike as BikeIcon, ShieldCheck, Sparkles, Zap } from 'lucide-react';
 import { CHAPTERS } from './ChapterText';
+import { GetAppSection } from '../../components/mobile/GetAppSection';
 
 const frameBars: Array<{
   left: string;
@@ -157,6 +158,8 @@ export function StaticFallback() {
           ))}
         </div>
       </section>
+
+      <GetAppSection />
 
       <section aria-labelledby="book-title" className="container-shell relative z-10 pb-28">
         <div className="relative overflow-hidden rounded-4xl border border-lime/20 bg-gradient-to-br from-lime/[0.08] via-transparent to-violet/20 px-8 py-20 text-center">

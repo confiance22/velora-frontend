@@ -47,7 +47,6 @@ export function Particles() {
   const streaks = useMemo(() => makeStreaks(streakCount), [streakCount]);
   const mesh = useRef<THREE.InstancedMesh>(null);
   const dummy = useMemo(() => new THREE.Object3D(), []);
-  const travel = useRef(0);
   const accentTarget = useMemo(() => new THREE.Color('#38BDF8'), []);
   const material = useMemo(() => createSpeedLinesMaterial(), []);
 
@@ -57,13 +56,14 @@ export function Particles() {
     const s = experienceState;
     const d = Math.min(delta, 0.05);
     const ease = 1 - Math.exp(-d * 3);
-    const velocity = Math.min(Math.abs(s.velocity) * 6, 16);
-
-    if (!s.reducedMotion) travel.current += d * (1.1 + velocity);
+    const velocity = Math.min(Math.abs(s.dampedVelocity) * 6, 16);
+    // Signed and reversible: corridor metres plus a small progress term for
+    // chapters where the ride world is not mounted.
+    const scroll = s.reducedMotion ? 0 : s.worldDistance + s.progress * 18;
 
     accentTarget.set(s.accent);
     (material.uniforms.uColor.value as THREE.Color).lerp(accentTarget, ease);
-    material.uniforms.uTime.value += d * (s.reducedMotion ? 0 : 1);
+    material.uniforms.uScroll.value = scroll;
     material.uniforms.uSpeed.value = s.reducedMotion ? 0 : velocity * 0.16;
     material.uniforms.uProgress.value = s.progress;
     material.uniforms.uOpacity.value = lowPower ? 0.5 : 0.75;
@@ -71,8 +71,8 @@ export function Particles() {
     if (!mesh.current) return;
     mesh.current.visible = !s.reducedMotion;
     streaks.forEach((streak, index) => {
-      const z = wrapZ(streak.z + travel.current * streak.drift);
-      const sway = s.reducedMotion ? 0 : Math.sin(s.progress * 6 + index * 0.7) * 0.12;
+      const z = wrapZ(streak.z + scroll * streak.drift);
+      const sway = s.reducedMotion ? 0 : Math.sin(scroll * 0.11 + index * 0.7) * 0.12;
       dummy.position.set(streak.x + sway, streak.y, z);
       dummy.rotation.set(Math.PI / 2, 0, 0);
       dummy.scale.set(streak.width, streak.length, 1);

@@ -2,10 +2,10 @@ import { useEffect, useMemo, useRef, type MutableRefObject } from 'react';
 import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { BikeModel, type HotspotId } from '../components/three/BikeModel';
+import { BikeModel, type HotspotId, type RideMotion } from '../components/three/BikeModel';
 import type { VariantKey } from '../data/catalog';
 import { experienceState, type RouteMode } from './scrollState';
-import { chapterAt, sampleExperience } from './timeline';
+import { chapterAt, RIDE_TUNING, rideBlend, sampleExperience } from './timeline';
 import { useExperienceStore } from './store';
 
 const LEADER_SEGMENTS = [
@@ -99,6 +99,8 @@ export function BikeRig({ mode }: BikeRigProps) {
   const accentColorRef = useRef(experienceState.accent);
   const explodeRef = useRef(0);
   const spinRef = useRef(0);
+  const motionRef = useRef<RideMotion>({ active: false, speed: 0, distance: 0, steer: 0, bob: 0, bank: 0 });
+  const curvePhase = useRef(0);
   const detailVariant = useExperienceStore((state) => state.detailVariant);
   const detailColor = useExperienceStore((state) => state.detailColor);
   const perf = useExperienceStore((state) => state.perf);
@@ -127,30 +129,61 @@ export function BikeRig({ mode }: BikeRigProps) {
     experienceState.accent = overrideAccent;
 
     const speed = Math.min(1, Math.abs(experienceState.velocity) / 2.5);
-    explodeRef.current = mode === 'home' ? sample.bike.explode : 0;
+    const ride = mode === 'home' ? rideBlend(experienceState.progress) : 0;
+    experienceState.dampedVelocity = THREE.MathUtils.damp(
+      experienceState.dampedVelocity,
+      experienceState.velocity,
+      RIDE_TUNING.speedDamping,
+      d,
+    );
+    const targetSpeed = reduced
+      ? 0
+      : THREE.MathUtils.clamp(
+          RIDE_TUNING.cruiseSpeed + experienceState.dampedVelocity * RIDE_TUNING.velocityScale,
+          RIDE_TUNING.maxReverse,
+          RIDE_TUNING.maxForward,
+        );
+    experienceState.worldSpeed = THREE.MathUtils.damp(
+      experienceState.worldSpeed,
+      targetSpeed,
+      RIDE_TUNING.speedDamping,
+      d,
+    );
+    // Distance is integrated from signed speed so reversing the scroll reverses
+    // the wheels, the corridor and the shader streaks together.
+    if (ride > 0.001 && !reduced) experienceState.worldDistance += experienceState.worldSpeed * d;
+    curvePhase.current = experienceState.worldDistance * RIDE_TUNING.curveRate;
+    const curve = Math.sin(curvePhase.current);
+    const bob = reduced ? 0 : ride * Math.sin(experienceState.worldDistance * 7.4) * RIDE_TUNING.bob;
+
+    motionRef.current.active = ride > 0.01 && !reduced;
+    motionRef.current.speed = motionRef.current.active ? experienceState.worldSpeed : 0;
+    motionRef.current.distance = experienceState.worldDistance;
+    motionRef.current.steer = motionRef.current.active ? curve * RIDE_TUNING.steer : 0;
+    motionRef.current.bob = bob;
+    motionRef.current.bank = motionRef.current.active ? curve * RIDE_TUNING.bank : 0;
+
+    explodeRef.current = mode === 'home' ? sample.bike.explode * (1 - ride) : 0;
     spinRef.current = reduced
       ? 0
       : mode === 'detail'
         ? 0.12 + speed * 0.35
         : 0.2 + speed * 4.2 + (chapterAt(experienceState.progress) === 2 ? 0.4 : 0);
 
-    const positionX = mode === 'detail' ? 0 : sample.bike.position[0];
-    let positionY = mode === 'detail' ? 0 : sample.bike.position[1];
+    const positionX = mode === 'detail' ? 0 : sample.bike.position[0] + ride * curve * 0.05;
+    let positionY = mode === 'detail' ? 0 : sample.bike.position[1] + bob;
     let positionZ = mode === 'detail' ? 0 : sample.bike.position[2];
-    let rotationX = mode === 'detail' ? 0 : sample.bike.rotation[0];
-    let rotationY = mode === 'detail' ? -0.24 : sample.bike.rotation[1];
-    let rotationZ = mode === 'detail' ? 0 : sample.bike.rotation[2];
+    let rotationX = mode === 'detail' ? 0 : sample.bike.rotation[0] + ride * bob * 0.4;
+    let rotationY = mode === 'detail' ? -0.24 : THREE.MathUtils.lerp(sample.bike.rotation[1], RIDE_TUNING.bikeYaw, ride);
+    const rotationZ = mode === 'detail' ? 0 : sample.bike.rotation[2] + motionRef.current.bank;
     const scale = mode === 'detail' ? 1.28 : sample.bike.scale;
 
     if (!reduced && mode === 'home') {
-      rotationY += experienceState.pointerX * 0.06;
-      rotationX += experienceState.pointerY * 0.03;
-      positionY += Math.sin(state.clock.elapsedTime * 1.2) * 0.018;
-      if (chapterAt(experienceState.progress) === 4) {
-        rotationZ += Math.sin(experienceState.progress * 95) * 0.075 + experienceState.velocity * 0.035;
-      }
+      rotationY += experienceState.pointerX * 0.06 * (1 - ride);
+      rotationX += experienceState.pointerY * 0.03 * (1 - ride);
+      positionY += Math.sin(state.clock.elapsedTime * 1.2) * 0.018 * (1 - ride);
       if (chapterAt(experienceState.progress) === 7) {
-        positionZ += Math.sin(state.clock.elapsedTime * 2) * 0.05;
+        positionZ += Math.sin(experienceState.progress * 48) * 0.05;
       }
     }
 
@@ -183,6 +216,7 @@ export function BikeRig({ mode }: BikeRigProps) {
         accentColorRef={accentColorRef}
         explodeRef={explodeRef}
         spinRef={spinRef}
+        motionRef={motionRef}
         showHotspots={mode === 'detail'}
         onHotspotClick={(id: HotspotId) => setActiveHotspot(id)}
       />

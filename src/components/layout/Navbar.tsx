@@ -1,8 +1,10 @@
-import { useState } from 'react';
-import { NavLink, Link, useNavigate } from 'react-router-dom';
+import { useState, type MouseEvent } from 'react';
+import { NavLink, Link, useNavigate, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Menu, X, Bike, UserRound, LayoutDashboard } from 'lucide-react';
+import { Menu, X, Bike, UserRound, LayoutDashboard, Smartphone } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
+import { APP_SECTION_PROGRESS } from '../../config/mobile';
+import { scrollToProgress } from '../../experience/scrollState';
 import { ThemeToggle } from '../ui/ThemeToggle';
 
 const links = [
@@ -16,6 +18,15 @@ export function Navbar() {
   const [open, setOpen] = useState(false);
   const { user, logout, toast } = useAppStore();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const scrollToApp = (event: MouseEvent<HTMLAnchorElement>) => {
+    setOpen(false);
+    if (location.pathname === '/') {
+      event.preventDefault();
+      scrollToProgress(APP_SECTION_PROGRESS);
+    }
+  };
 
   const handleLogout = () => {
     logout();
@@ -42,6 +53,13 @@ export function Navbar() {
               {link.label}
             </NavLink>
           ))}
+          <Link
+            to="/#get-the-app"
+            onClick={scrollToApp}
+            className="focus-ring flex items-center gap-1.5 rounded text-sm font-medium text-white/65 transition-colors hover:text-lime"
+          >
+            <Smartphone size={15} aria-hidden="true" /> Get the App
+          </Link>
           {user?.role === 'ADMIN' && (
             <NavLink to="/admin" className={navClass}>
               <span className="flex items-center gap-1.5">
@@ -95,6 +113,13 @@ export function Navbar() {
                   {link.label}
                 </NavLink>
               ))}
+              <Link
+                to="/#get-the-app"
+                onClick={scrollToApp}
+                className="flex items-center gap-2 rounded-xl px-3 py-3 text-sm text-lime hover:bg-white/5"
+              >
+                <Smartphone size={16} aria-hidden="true" /> Get the App
+              </Link>
               {user?.role === 'ADMIN' && (
                 <NavLink to="/admin" onClick={() => setOpen(false)} className="rounded-xl px-3 py-3 text-sm text-white/75 hover:bg-white/5">
                   Admin portal

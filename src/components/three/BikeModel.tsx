@@ -15,6 +15,17 @@ import { VARIANTS, type VariantKey } from '../../data/catalog';
 
 export type HotspotId = 'frame' | 'wheel' | 'saddle' | 'drivetrain' | 'handlebar' | 'battery';
 
+/** Signed, physically coherent drivetrain state written by BikeRig. */
+export interface RideMotion {
+  /** Only the ride chapter owns the wheels; other chapters keep their spin channel. */
+  active: boolean;
+  speed: number;
+  distance: number;
+  steer: number;
+  bob: number;
+  bank: number;
+}
+
 interface BikeMaterials {
   frame: THREE.MeshPhysicalMaterial;
   accent: THREE.MeshStandardMaterial;
@@ -43,6 +54,8 @@ interface BikeModelProps {
   accentColorRef?: MutableRefObject<string>;
   explodeRef?: MutableRefObject<number>;
   spinRef?: MutableRefObject<number>;
+  /** Physical ride channel; overrides spinRef when present. */
+  motionRef?: MutableRefObject<RideMotion>;
   cinematic?: boolean;
 }
 
@@ -425,6 +438,7 @@ export function BikeModel({
   accentColorRef,
   explodeRef,
   spinRef,
+  motionRef,
   cinematic = false,
 }: BikeModelProps) {
   const config = VARIANTS[variant];
@@ -441,6 +455,7 @@ export function BikeModel({
   const partGroups = useRef<Map<string, THREE.Group>>(new Map());
   const partBases = useRef<Map<string, { position: THREE.Vector3; rotation: THREE.Euler }>>(new Map());
   const smoothedExplode = useRef(0);
+  const lastRideDistance = useRef(0);
 
   const geometry: Record<string, number> = {
     city: { wheelbase: 1.08, radius: 0.35, tire: 0.04, rearX: -0.54, frontX: 0.54 },
@@ -491,12 +506,35 @@ export function BikeModel({
           );
         }
       });
-      const spinAmount = Math.abs(spinRef?.current ?? 0);
+      const spinAmount = motionRef
+        ? Math.abs(motionRef.current.speed) * 0.5
+        : Math.abs(spinRef?.current ?? 0);
       materials.lightLine.emissiveIntensity = 3.4 + Math.sin(time * 2.4) * 0.75 + Math.min(spinAmount, 6) * 0.2;
       materials.halo.emissiveIntensity = 3 + Math.sin(time * 1.9) * 0.6 + Math.min(spinAmount, 6) * 0.16;
     }
 
     if (autoRotate && root.current) root.current.rotation.y += d * 0.16;
+
+    if (cinematic && motionRef?.current.active) {
+      // World distance is authoritative: theta = distance / radius, reversible.
+      const motion = motionRef.current;
+      const deltaDistance = motion.distance - lastRideDistance.current;
+      lastRideDistance.current = motion.distance;
+      const wheelDelta = deltaDistance / geometry.radius;
+      if (wheelFront.current) wheelFront.current.rotation.z -= wheelDelta;
+      if (wheelRear.current) wheelRear.current.rotation.z -= wheelDelta;
+      const wheelOmega = motion.speed / geometry.radius;
+      const crankOmega = wheelOmega / 2.8;
+      crankAngle.current += d * crankOmega;
+      if (crankset.current) crankset.current.rotation.z -= d * crankOmega;
+      // Pedals are children of Crankset: counter-rotate locally so they stay level.
+      if (pedalLeft.current) pedalLeft.current.rotation.z = crankAngle.current;
+      if (pedalRight.current) pedalRight.current.rotation.z = crankAngle.current;
+      if (wheelFront.current) wheelFront.current.rotation.y = motion.steer;
+      root.current?.getObjectByName('Fork')?.rotation.set(0, motion.steer * 0.75, 0);
+      return;
+    }
+
     const spinSpeed = cinematic ? (spinRef?.current ?? 0) : spin ? speed : 0;
     if (spinSpeed !== 0) {
       crankAngle.current += d * spinSpeed * 2.2;
@@ -507,6 +545,13 @@ export function BikeModel({
       if (pedalLeft.current) pedalLeft.current.rotation.z = crankAngle.current;
       if (pedalRight.current) pedalRight.current.rotation.z = crankAngle.current;
     }
+
+    if (motionRef && !motionRef.current.active) {
+      const fork = root.current?.getObjectByName('Fork');
+      if (fork) fork.rotation.y = THREE.MathUtils.damp(fork.rotation.y, 0, 6, d);
+      if (wheelFront.current) wheelFront.current.rotation.y = THREE.MathUtils.damp(wheelFront.current.rotation.y, 0, 6, d);
+    }
+    if (motionRef) lastRideDistance.current = motionRef.current.distance;
   });
 
   const topTubePoints: [number, number, number][] =
