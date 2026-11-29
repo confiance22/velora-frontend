@@ -2,7 +2,7 @@ import axios, { AxiosError } from 'axios';
 import type { ApiErrorShape } from '../types';
 
 const DEFAULT_API_URL = import.meta.env.PROD
-  ? 'https://velora-backend.fly.dev/api'
+  ? '/api'
   : 'http://localhost:8080/api';
 
 export const API_URL = import.meta.env.VITE_API_URL || DEFAULT_API_URL;
