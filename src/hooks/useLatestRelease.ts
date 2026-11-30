@@ -112,91 +112,89 @@ export function useLatestRelease() {
     const timers = new Set<number>();
     let refreshTimer: number | undefined;
 
+    const scheduleRefresh = (delayMs: number) => {
+      if (refreshTimer !== undefined) window.clearTimeout(refreshTimer);
+      refreshTimer = window.setTimeout(() => setAttempt((value) => value + 1), delayMs);
+    };
+    const revalidateIfStale = () => {
+      if (document.visibilityState !== 'visible' || readCache()) return;
+      setAttempt((value) => value + 1);
+    };
+    window.addEventListener('focus', revalidateIfStale);
+    document.addEventListener('visibilitychange', revalidateIfStale);
+
     const cached = readCache();
     if (cached && attempt === 0) {
       setState({ status: 'ready', info: cached.info, failure: null });
-      refreshTimer = window.setTimeout(
-        () => setAttempt((value) => value + 1),
-        Math.max(0, CACHE_TTL_MS - (Date.now() - cached.fetchedAt)) + 50,
-      );
-      const revalidateIfStale = () => {
-        if (document.visibilityState === 'visible' && !readCache()) {
-          setAttempt((value) => value + 1);
-        }
+      scheduleRefresh(Math.max(0, CACHE_TTL_MS - (Date.now() - cached.fetchedAt)) + 50);
+    } else {
+      const withTimeout = <T,>(work: Promise<T>) => {
+        const timer = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+        timers.add(timer);
+        return work.finally(() => {
+          window.clearTimeout(timer);
+          timers.delete(timer);
+        });
       };
-      window.addEventListener('focus', revalidateIfStale);
-      document.addEventListener('visibilitychange', revalidateIfStale);
-      return () => {
-        window.clearTimeout(refreshTimer);
-        window.removeEventListener('focus', revalidateIfStale);
-        document.removeEventListener('visibilitychange', revalidateIfStale);
-      };
-    }
 
-    const withTimeout = <T,>(work: Promise<T>) => {
-      const timer = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-      timers.add(timer);
-      return work.finally(() => {
-        window.clearTimeout(timer);
-        timers.delete(timer);
-      });
-    };
+      setState({ status: 'loading', info: null, failure: null });
 
-    setState({ status: 'loading', info: null, failure: null });
+      (async () => {
+        try {
+          const release = await withTimeout(getJson(RELEASE_API_URL, controller.signal));
+          if (cancelled) return;
 
-    (async () => {
-      try {
-        const release = await withTimeout(getJson(RELEASE_API_URL, controller.signal));
-        if (cancelled) return;
+          const assets = Array.isArray(release.assets) ? release.assets : [];
+          const namedAsset = (name: string) =>
+            assets.find((asset) => typeof asset?.name === 'string' && asset.name.toLowerCase() === name);
+          const apk =
+            namedAsset(APK_ASSET_NAME) ??
+            assets.find((asset) => typeof asset?.name === 'string' && asset.name.toLowerCase().endsWith('.apk'));
+          const checksum = namedAsset(CHECKSUM_ASSET_NAME);
+          const digest =
+            apk?.name.toLowerCase() === APK_ASSET_NAME
+              ? (apk.digest?.match(/^sha256:([a-f0-9]{64})$/i)?.[1]?.toLowerCase() ?? null)
+              : null;
 
-        const assets = Array.isArray(release.assets) ? release.assets : [];
-        const namedAsset = (name: string) =>
-          assets.find((asset) => typeof asset?.name === 'string' && asset.name.toLowerCase() === name);
-        const apk =
-          namedAsset(APK_ASSET_NAME) ??
-          assets.find((asset) => typeof asset?.name === 'string' && asset.name.toLowerCase().endsWith('.apk'));
-        const checksum = namedAsset(CHECKSUM_ASSET_NAME);
-        const digest =
-          apk?.name.toLowerCase() === APK_ASSET_NAME
-            ? (apk.digest?.match(/^sha256:([a-f0-9]{64})$/i)?.[1]?.toLowerCase() ?? null)
-            : null;
-
-        let sha256 = digest;
-        if (!sha256 && checksum?.browser_download_url) {
-          try {
-            const text = await withTimeout(getText(checksum.browser_download_url, controller.signal));
-            if (!cancelled) sha256 = text ? checksumFromText(text) : null;
-          } catch {
-            sha256 = null;
+          let sha256 = digest;
+          if (!sha256 && checksum?.browser_download_url) {
+            try {
+              const text = await withTimeout(getText(checksum.browser_download_url, controller.signal));
+              if (!cancelled) sha256 = text ? checksumFromText(text) : null;
+            } catch {
+              sha256 = null;
+            }
           }
-        }
-        if (cancelled) return;
+          if (cancelled) return;
 
-        const info: ReleaseInfo = {
-          tag: typeof release.tag_name === 'string' && release.tag_name ? release.tag_name : 'latest',
-          publishedAt: typeof release.published_at === 'string' ? release.published_at : null,
-          apkSize: typeof apk?.size === 'number' && apk.size > 0 ? apk.size : null,
-          sha256,
-          htmlUrl: typeof release.html_url === 'string' ? release.html_url : null,
-        };
-        writeCache(info);
-        if (!cancelled) {
-          setState({ status: 'ready', info, failure: null });
-          refreshTimer = window.setTimeout(() => setAttempt((value) => value + 1), CACHE_TTL_MS + 50);
+          const info: ReleaseInfo = {
+            tag: typeof release.tag_name === 'string' && release.tag_name ? release.tag_name : 'latest',
+            publishedAt: typeof release.published_at === 'string' ? release.published_at : null,
+            apkSize: typeof apk?.size === 'number' && apk.size > 0 ? apk.size : null,
+            sha256,
+            htmlUrl: typeof release.html_url === 'string' ? release.html_url : null,
+          };
+          writeCache(info);
+          if (!cancelled) {
+            setState({ status: 'ready', info, failure: null });
+            scheduleRefresh(CACHE_TTL_MS + 50);
+          }
+        } catch (error) {
+          if (cancelled) return;
+          const status = (error as Error & { status?: number }).status;
+          const failure: ReleaseFailure = status === 404 ? 'not-found' : status === 403 || status === 429 ? 'rate-limit' : 'network';
+          setState({ status: 'unavailable', info: null, failure });
         }
-      } catch (error) {
-        if (cancelled) return;
-        const status = (error as Error & { status?: number }).status;
-        const failure: ReleaseFailure = status === 404 ? 'not-found' : status === 403 || status === 429 ? 'rate-limit' : 'network';
-        setState({ status: 'unavailable', info: null, failure });
-      }
-    })();
+      })();
+    }
 
     return () => {
       cancelled = true;
       controller.abort();
       timers.forEach((timer) => window.clearTimeout(timer));
       if (refreshTimer !== undefined) window.clearTimeout(refreshTimer);
+      window.removeEventListener('focus', revalidateIfStale);
+      document.removeEventListener('visibilitychange', revalidateIfStale);
     };
   }, [attempt]);
 
