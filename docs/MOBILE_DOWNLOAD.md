@@ -30,7 +30,7 @@ https://api.github.com/repos/<VITE_GITHUB_REPO>/releases/latest
 ```
 
 - Requests use `AbortController` with an 8 second timeout and are cancelled on unmount.
-- Successful responses are cached in `sessionStorage` for **5 minutes** under `velora:release:<repo>`; stale entries are removed on read.
+- Successful responses are cached in `sessionStorage` for **5 minutes** under `velora:release:<repo>:v3`; stale entries are removed on read and revalidated when the tab regains focus or the TTL expires.
 - Displayed fields: release tag, published date, and APK asset size (when published).
 - SHA-256 is shown with a copy button when the APK asset exposes a `sha256:` digest or when a `velora.apk.sha256` asset is present. When neither exists, the UI says the checksum is unavailable and renders **no checksum link**.
 - HTTP 404, 403 and 429, network failures and timeouts are treated as “release details unavailable”. A Retry control is offered; the download button remains active. No placeholder version or size is invented.

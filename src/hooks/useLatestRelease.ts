@@ -41,9 +41,9 @@ const CACHE_TTL_MS = 5 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 8000;
 const APK_ASSET_NAME = 'velora.apk';
 const CHECKSUM_ASSET_NAME = 'velora.apk.sha256';
-const cacheKey = `velora:release:${GITHUB_REPO}:v2`;
+const cacheKey = `velora:release:${GITHUB_REPO}:v3`;
 
-function readCache(): ReleaseInfo | null {
+function readCache(): CachedRelease | null {
   try {
     const raw = window.sessionStorage.getItem(cacheKey);
     if (!raw) return null;
@@ -53,18 +53,20 @@ function readCache(): ReleaseInfo | null {
       window.sessionStorage.removeItem(cacheKey);
       return null;
     }
-    return cached.info;
+    return cached;
   } catch {
     return null;
   }
 }
 
-function writeCache(info: ReleaseInfo) {
+function writeCache(info: ReleaseInfo): CachedRelease {
+  const cached: CachedRelease = { fetchedAt: Date.now(), info };
   try {
-    window.sessionStorage.setItem(cacheKey, JSON.stringify({ fetchedAt: Date.now(), info } satisfies CachedRelease));
+    window.sessionStorage.setItem(cacheKey, JSON.stringify(cached));
   } catch {
     // Storage can be blocked (private mode, quota); metadata is optional.
   }
+  return cached;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -97,7 +99,7 @@ async function getText(url: string, signal: AbortSignal): Promise<string | null>
   return response.text();
 }
 
-/** Latest public release metadata, cached in sessionStorage for five minutes. */
+/** Latest public release metadata, cached in sessionStorage and revalidated when stale. */
 export function useLatestRelease() {
   const [state, setState] = useState<ReleaseState>({ status: 'loading', info: null, failure: null });
   const [attempt, setAttempt] = useState(0);
@@ -105,15 +107,32 @@ export function useLatestRelease() {
   const retry = useCallback(() => setAttempt((value) => value + 1), []);
 
   useEffect(() => {
-    const cached = readCache();
-    if (cached && attempt === 0) {
-      setState({ status: 'ready', info: cached, failure: null });
-      return undefined;
-    }
-
     let cancelled = false;
     const controller = new AbortController();
     const timers = new Set<number>();
+    let refreshTimer: number | undefined;
+
+    const cached = readCache();
+    if (cached && attempt === 0) {
+      setState({ status: 'ready', info: cached.info, failure: null });
+      refreshTimer = window.setTimeout(
+        () => setAttempt((value) => value + 1),
+        Math.max(0, CACHE_TTL_MS - (Date.now() - cached.fetchedAt)) + 50,
+      );
+      const revalidateIfStale = () => {
+        if (document.visibilityState === 'visible' && !readCache()) {
+          setAttempt((value) => value + 1);
+        }
+      };
+      window.addEventListener('focus', revalidateIfStale);
+      document.addEventListener('visibilitychange', revalidateIfStale);
+      return () => {
+        window.clearTimeout(refreshTimer);
+        window.removeEventListener('focus', revalidateIfStale);
+        document.removeEventListener('visibilitychange', revalidateIfStale);
+      };
+    }
+
     const withTimeout = <T,>(work: Promise<T>) => {
       const timer = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
       timers.add(timer);
@@ -161,7 +180,10 @@ export function useLatestRelease() {
           htmlUrl: typeof release.html_url === 'string' ? release.html_url : null,
         };
         writeCache(info);
-        if (!cancelled) setState({ status: 'ready', info, failure: null });
+        if (!cancelled) {
+          setState({ status: 'ready', info, failure: null });
+          refreshTimer = window.setTimeout(() => setAttempt((value) => value + 1), CACHE_TTL_MS + 50);
+        }
       } catch (error) {
         if (cancelled) return;
         const status = (error as Error & { status?: number }).status;
@@ -174,6 +196,7 @@ export function useLatestRelease() {
       cancelled = true;
       controller.abort();
       timers.forEach((timer) => window.clearTimeout(timer));
+      if (refreshTimer !== undefined) window.clearTimeout(refreshTimer);
     };
   }, [attempt]);
 
