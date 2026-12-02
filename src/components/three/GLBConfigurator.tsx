@@ -3,12 +3,13 @@ import {
   Suspense,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls, useGLTF } from '@react-three/drei';
-import { DRACOLoader, GLTFLoader } from 'three-stdlib';
+import { DRACOLoader, GLTFLoader, type OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import * as THREE from 'three';
 
 useGLTF.setDecoderPath('/draco/');
@@ -71,6 +72,8 @@ function Bike({ color, accent }: { color: string; accent: string }) {
         if (material.name === 'MAT_Frame_Paint') standard.color.set(color);
         if (material.name === 'MAT_Accent') standard.color.set(accent);
       });
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
     });
   }, [clone, color, accent]);
 
@@ -135,10 +138,28 @@ interface GLBConfiguratorProps {
 export function GLBConfigurator({ color, accent = '#5CC8FF', poster, onStatus }: GLBConfiguratorProps) {
   const [webgl] = useState(hasWebGL);
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const orbitRef = useRef<OrbitControlsImpl | null>(null);
+  const keyLightRef = useRef<THREE.DirectionalLight | null>(null);
+  const [autoRotate, setAutoRotate] = useState(false);
 
   useEffect(() => {
     onStatus?.(loadState);
   }, [loadState, onStatus]);
+
+  useEffect(() => {
+    if (loadState !== 'ready') return;
+    const timer = window.setTimeout(() => setAutoRotate(true), 2500);
+    return () => window.clearTimeout(timer);
+  }, [loadState]);
+
+  useEffect(() => {
+    const light = keyLightRef.current;
+    if (!light) return;
+    light.castShadow = true;
+    light.shadow.mapSize.set(1024, 1024);
+    light.shadow.camera.near = 0.5;
+    light.shadow.camera.far = 50;
+  }, [loadState]);
 
   useEffect(() => {
     if (!webgl) return;
@@ -173,17 +194,27 @@ export function GLBConfigurator({ color, accent = '#5CC8FF', poster, onStatus }:
         gl={{ antialias: true, alpha: true }}
         onCreated={({ gl }) => {
           gl.toneMapping = THREE.ACESFilmicToneMapping;
-          gl.toneMappingExposure = 1.08;
+          gl.toneMappingExposure = 1.1;
+          gl.shadowMap.enabled = true;
+          gl.shadowMap.type = THREE.PCFSoftShadowMap;
         }}
       >
         <ambientLight intensity={1.35} />
         <hemisphereLight args={['#F3F9FF', '#DCEEFF', 1.1]} />
-        <directionalLight position={[2.5, -2.5, 4]} intensity={2.2} />
+        <directionalLight
+          ref={keyLightRef}
+          position={[2.5, -2.5, 4]}
+          intensity={2.2}
+          castShadow
+        />
         <directionalLight position={[-2, 2, 2]} intensity={0.8} color="#5CC8FF" />
         <Suspense fallback={null}>
           <Bike color={color} accent={accent} />
         </Suspense>
         <OrbitControls
+          ref={orbitRef}
+          autoRotate={autoRotate}
+          autoRotateSpeed={0.6}
           target={[0.08, 0.5, 0]}
           enablePan={false}
           minDistance={1.5}
