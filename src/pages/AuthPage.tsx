@@ -4,10 +4,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Bike as BikeIcon, ShieldCheck } from 'lucide-react';
+import { ArrowRight, CircleDot } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
-import { Card } from '../components/ui/Card';
 import { useLogin, useRegister } from '../hooks/useApi';
 import { useAppStore } from '../store/useAppStore';
 import { errorMessage } from '../lib/api';
@@ -70,33 +69,35 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const pending = login.isPending || register.isPending;
 
   return (
-    <div className="container-shell grid min-h-screen items-center gap-12 pt-28 pb-16 lg:grid-cols-2">
-      <motion.div initial={{ opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }} className="max-w-lg">
-        <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-lime/30 bg-lime/5 px-4 py-2 font-display text-[10px] font-bold uppercase tracking-[0.3em] text-lime">
-          <ShieldCheck size={13} /> Secure access
+    <div className="auth-shell">
+      <div className="auth-visual" aria-hidden="true">
+        <div className="auth-visual-inner">
+          <p className="eyebrow">Light-Line series</p>
+          <h1 className="display-md">
+            {isLogin ? <>Welcome <span className="text-gradient">back.</span></> : <>Join the <span className="text-gradient">ride.</span></>}
+          </h1>
+          <p className="lede mt-5">
+            {isLogin
+              ? 'Sign in to manage your bookings and configure your next ride.'
+              : 'Create an account to book bikes in seconds. Pay at pickup.'}
+          </p>
+          <img src="/finishes/sky.webp" alt="" className="auth-bike" />
+          <div className="auth-visual-foot">
+            <CircleDot size={15} aria-hidden="true" />
+            <span>One line. One bike. Every ride.</span>
+          </div>
         </div>
-        <h1 className="font-display text-5xl font-bold leading-tight tracking-tight sm:text-6xl">
-          {isLogin ? <>Welcome <span className="text-gradient">back.</span></> : <>Join the <span className="text-gradient">ride.</span></>}
-        </h1>
-        <p className="mt-5 text-base leading-relaxed text-white/55">
-          {isLogin
-            ? 'Sign in to manage your bookings and configure your next ride.'
-            : 'Create an account to book bikes in seconds. No card needed — pay at pickup.'}
-        </p>
-        <div className="mt-10 hidden space-y-4 lg:block">
-          {['Interactive 3D bike configurator', 'Best-rate pricing, always', 'Free cancellation before pickup'].map((item) => (
-            <div key={item} className="flex items-center gap-3 text-sm text-white/60">
-              <span className="grid h-7 w-7 place-items-center rounded-full bg-lime/10 text-lime"><BikeIcon size={14} /></span>
-              {item}
-            </div>
-          ))}
-        </div>
-      </motion.div>
+      </div>
 
-      <motion.div initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }}>
-        <Card className="mx-auto max-w-md p-8">
-          <h2 className="mb-7 font-display text-2xl font-bold">{isLogin ? 'Sign in' : 'Create your account'}</h2>
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
+      <motion.div
+        initial={{ opacity: 0, y: 18 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="auth-panel"
+      >
+        <div className="auth-card">
+          <p className="eyebrow">{isLogin ? 'Account access' : 'New account'}</p>
+          <h2 className="mt-3 font-display text-3xl font-bold ink">{isLogin ? 'Sign in' : 'Create your account'}</h2>
+          <form onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-5" noValidate>
             {!isLogin && (
               <Input id="fullName" label="Full name" autoComplete="name" placeholder="Alex Rivera" error={errors.fullName?.message} {...field('fullName')} />
             )}
@@ -106,21 +107,16 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
               <Input id="phone" label="Phone (optional)" autoComplete="tel" placeholder="+1 555 0100" error={errors.phone?.message} {...field('phone')} />
             )}
             <Button type="submit" size="lg" className="w-full" loading={pending}>
-              {isLogin ? 'Sign in' : 'Create account'}
+              {isLogin ? 'Sign in' : 'Create account'} <ArrowRight size={16} aria-hidden="true" />
             </Button>
           </form>
-          <p className="mt-7 text-center text-sm text-white/45">
+          <p className="mt-7 text-center text-sm text-ink-muted">
             {isLogin ? "Don't have an account? " : 'Already riding with us? '}
-            <Link to={isLogin ? '/register' : '/login'} className="font-semibold text-lime hover:underline">
+            <Link to={isLogin ? '/register' : '/login'} className="font-semibold text-sky-deep hover:underline">
               {isLogin ? 'Register' : 'Sign in'}
             </Link>
           </p>
-          {isLogin && (
-            <div className="mt-6 rounded-xl border border-white/10 bg-white/[0.02] p-4 text-xs text-white/40">
-              <strong className="text-white/60">Demo:</strong> admin@velora.com / Admin@123 · demo@velora.com / Rider@123
-            </div>
-          )}
-        </Card>
+        </div>
       </motion.div>
     </div>
   );

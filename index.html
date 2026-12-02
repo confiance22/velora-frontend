@@ -3,8 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#F4FAFF" />
-    <meta name="description" content="VELORA — premium 3D bicycle rental. Ride the future of the city." />
+    <meta name="theme-color" content="#F3F9FF" />
+    <meta name="description" content="VELORA — Light-Line bicycles. Explore the film, configure a finish and book your next ride." />
+    <link rel="icon" type="image/png" href="/velora-icon.png" />
+    <link rel="preload" href="/fonts/SpaceGrotesk-Variable.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="preload" href="/fonts/Inter-Variable.ttf" as="font" type="font/ttf" crossorigin />
     <script>
       (function () {
         try {
@@ -13,17 +16,14 @@
           document.documentElement.dataset.theme = theme;
           document.documentElement.classList.toggle('dark', theme === 'dark');
           var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute('content', theme === 'light' ? '#F4FAFF' : '#05070C');
+          if (meta) meta.setAttribute('content', theme === 'light' ? '#F3F9FF' : '#05080B');
         } catch (error) {
           document.documentElement.dataset.theme = 'light';
           document.documentElement.classList.remove('dark');
         }
       })();
     </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <title>VELORA — Ride the Future of the City</title>
+    <title>VELORA — Light-Line Bicycles</title>
   </head>
   <body>
     <div id="root"></div>

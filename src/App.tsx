@@ -1,16 +1,14 @@
-import { lazy, Suspense, useEffect, useMemo } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
 import { MobileAppBanner } from './components/mobile/MobileAppBanner';
+import { SmoothScroll } from './components/film/SmoothScroll';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { Loader } from './components/ui/Loader';
 import { useAppStore } from './store/useAppStore';
-import Experience from './experience/Experience';
-import { StaticFallback } from './experience/ui/StaticFallback';
-import { WarpTransition } from './experience/ui/WarpTransition';
-import { experienceState, scrollToAppSection, setRouteMode, type RouteMode } from './experience/scrollState';
+import { scrollToAppSection, setRouteMode, type RouteMode } from './experience/scrollState';
 
 const HomePage = lazy(() => import('./pages/HomePage').then((m) => ({ default: m.HomePage })));
 const FleetPage = lazy(() => import('./pages/FleetPage').then((m) => ({ default: m.FleetPage })));
@@ -36,9 +34,9 @@ function NotFoundPage() {
   return (
     <div className="container-shell flex min-h-[70vh] flex-col items-center justify-center text-center">
       <div className="font-display text-[8rem] font-bold leading-none text-gradient">404</div>
-      <h1 className="font-display text-3xl font-bold">This path has no ride.</h1>
-      <p className="mt-3 text-white/50">Let's get you back on the road.</p>
-      <a href="/" className="btn-neon mt-8">Back to home</a>
+      <h1 className="mt-4 font-display text-3xl font-bold ink">This path has no ride.</h1>
+      <p className="mt-3 text-ink-muted">Let's get you back on the road.</p>
+      <Link to="/" className="btn-ink mt-8">Back to home</Link>
     </div>
   );
 }
@@ -48,16 +46,11 @@ function PortalNotFound({ portal }: { portal: 'admin' | 'account' }) {
   return (
     <div className="flex min-h-[60vh] flex-col items-center justify-center text-center">
       <p className="font-display text-7xl font-bold text-gradient">404</p>
-      <h1 className="mt-4 font-display text-2xl font-bold text-pearl">This page is off the route.</h1>
-      <p className="mt-2 text-sm text-white/50">Choose a destination from the sidebar to keep moving.</p>
+      <h1 className="mt-4 font-display text-2xl font-bold ink">This page is off the route.</h1>
+      <p className="mt-2 text-sm text-ink-muted">Choose a destination from the sidebar to keep moving.</p>
       <div className="mt-7 flex flex-wrap justify-center gap-3">
-        <Link to={root} className="btn-neon inline-flex">Back to dashboard</Link>
-        <Link
-          to="/"
-          className="focus-ring inline-flex items-center rounded-full border border-white/15 px-5 py-3 text-sm text-white/65 transition-colors hover:border-lime/50 hover:text-lime"
-        >
-          Back to site
-        </Link>
+        <Link to={root} className="btn-ink inline-flex">Back to dashboard</Link>
+        <Link to="/" className="btn-line inline-flex">Back to site</Link>
       </div>
     </div>
   );
@@ -94,27 +87,15 @@ function isPortalRoute(pathname: string) {
   return pathname.startsWith('/admin') || pathname.startsWith('/account');
 }
 
-function hasWebGL() {
-  try {
-    const canvas = document.createElement('canvas');
-    return Boolean(window.WebGLRenderingContext && (canvas.getContext('webgl2') || canvas.getContext('webgl')));
-  } catch {
-    return false;
-  }
-}
-
 export default function App() {
   const location = useLocation();
   const logout = useAppStore((s) => s.logout);
   const toast = useAppStore((s) => s.toast);
-  const mode = routeModeFor(location.pathname);
   const isPortal = isPortalRoute(location.pathname);
-  const webgl = useMemo(hasWebGL, []);
 
   useEffect(() => {
-    setRouteMode(mode);
-    if (mode !== 'home') experienceState.velocity = 0;
-  }, [mode]);
+    setRouteMode(routeModeFor(location.pathname));
+  }, [location.pathname]);
 
   useEffect(() => {
     const onUnauthorized = () => {
@@ -126,23 +107,23 @@ export default function App() {
   }, [logout, toast]);
 
   return (
-    <div className="relative min-h-screen">
+    <div className="relative min-h-screen app-shell">
       <ScrollToTop />
-      {webgl && !isPortal && <Experience mode={mode} />}
+      <SmoothScroll />
       {!isPortal && <Navbar />}
-      {!isPortal && mode === 'home' && <MobileAppBanner />}
+      {!isPortal && location.pathname === '/' && <MobileAppBanner />}
       <AnimatePresence mode="wait">
         <motion.main
           key={location.pathname}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.28 }}
-          className={`relative z-10 ${mode === 'home' && !isPortal ? 'pointer-events-none' : ''}`}
+          transition={{ duration: 0.32 }}
+          className="relative z-10"
         >
           <Suspense fallback={<Loader label="Loading page" />}>
             <Routes location={location}>
-              <Route path="/" element={webgl ? <HomePage /> : <StaticFallback />} />
+              <Route path="/" element={<HomePage />} />
               <Route path="/bikes" element={<FleetPage />} />
               <Route path="/bikes/:id" element={<BikeDetailsPage />} />
               <Route path="/about" element={<AboutPage />} />
@@ -175,7 +156,6 @@ export default function App() {
         </motion.main>
       </AnimatePresence>
       {!isPortal && <Footer />}
-      {!isPortal && <WarpTransition pathname={location.pathname} />}
     </div>
   );
 }

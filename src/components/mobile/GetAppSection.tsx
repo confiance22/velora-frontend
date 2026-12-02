@@ -293,7 +293,7 @@ function AppSectionContent({ reduced, tilt }: { reduced: boolean; tilt: MotionVa
               <a
                 href={APK_URL}
                 className="btn-neon relative inline-flex items-center gap-2"
-                aria-label="Download VELORA APK from GitHub Releases"
+                aria-label="Download APK from GitHub Releases"
               >
                 <ArrowDownToLine size={16} aria-hidden="true" /> Download APK
               </a>
