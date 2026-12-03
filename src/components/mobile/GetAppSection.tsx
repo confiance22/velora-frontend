@@ -3,6 +3,7 @@ import {
   AnimatePresence,
   motion,
   useMotionValue,
+  useMotionValueEvent,
   useReducedMotion,
   useTransform,
   type MotionValue,
@@ -18,23 +19,21 @@ import {
   Compass,
   Copy,
   MapPin,
+  Moon,
   Navigation,
   ShieldCheck,
   Smartphone,
+  Sun,
   UserRound,
   Wifi,
   Zap,
 } from 'lucide-react';
-import {
-  APK_URL,
-  APP_SECTION_END,
-  APP_SECTION_PROGRESS,
-  APP_SECTION_START,
-} from '../../config/mobile';
+import { APK_URL, APP_SECTION_END, APP_SECTION_PROGRESS, APP_SECTION_START } from '../../config/mobile';
 import { scrollToAppSection } from '../../experience/scrollState';
 import { useLatestRelease } from '../../hooks/useLatestRelease';
 
 type Device = 'android' | 'ios' | 'desktop';
+type PhoneTheme = 'dark' | 'light';
 
 const BENEFITS = [
   { icon: Zap, title: 'Book in seconds', text: 'Pick a bike and ride time on the go.' },
@@ -42,6 +41,15 @@ const BENEFITS = [
   { icon: Clock3, title: 'Ride history', text: 'Every trip and ticket in one place.' },
   { icon: ShieldCheck, title: 'Pay at pickup', text: 'No upfront payment, no surprises.' },
 ];
+
+/** Scroll-linked carousel content for the phone mockup (0..2). */
+const PHONE_SCREENS = [
+  { id: 'ride', kicker: 'Live fleet', title: 'Your ride is 4 min away', detail: 'Aqua Drift · Available now' },
+  { id: 'book', kicker: 'Book a ride', title: 'Aqua Drift', detail: 'Single rider · ₹120/hr' },
+  { id: 'trips', kicker: 'Ride history', title: '12 trips this month', detail: '2h 41m riding across 184 km' },
+] as const;
+
+const PHONE_SCREEN_COUNT = PHONE_SCREENS.length;
 
 function formatSize(bytes: number | null) {
   if (bytes === null) return null;
@@ -160,85 +168,171 @@ function ReleaseDetails() {
   );
 }
 
-function PhoneMockup({ reduced, tilt }: { reduced: boolean; tilt: MotionValue<number> }) {
+function PhoneScreenBody({ screen, dark }: { screen: number; dark: boolean }) {
+  const s = PHONE_SCREENS[screen];
+  const cardBorder = dark ? 'rgba(255,255,255,0.10)' : 'rgba(5,8,11,0.10)';
+  const cardBg = dark ? 'rgba(255,255,255,0.06)' : 'rgba(5,8,11,0.04)';
+  const kickerColor = dark ? '#7dd3fc' : '#0C86CC';
+  const tabBorder = cardBorder;
+  const tabBg = dark ? 'rgba(0,0,0,0.30)' : 'rgba(5,8,11,0.04)';
+  const tabColor = dark ? 'text-white/45' : 'text-ink/45';
+  const activeTab = dark ? 'bg-sky-400/20 text-sky-200' : 'bg-sky-400/15 text-sky-deep';
+
   return (
-    <div
-      className="relative mx-auto w-[158px] sm:w-[206px] lg:w-[224px]"
-      style={{ perspective: 1000, contain: 'layout style' }}
-      aria-hidden="true"
-    >
-      <div className={`absolute -inset-6 rounded-full bg-aqua/25 blur-3xl ${reduced ? '' : 'animate-pulse-glow'}`} />
-      <motion.div
-        className={`relative aspect-[9/18.6] rounded-[2.2rem] border-[5px] border-pearl/80 bg-[#050b14] p-1.5 shadow-[0_32px_90px_rgba(2,20,40,0.55)] ${
-          reduced ? '' : 'animate-float'
-        }`}
-        style={{ transformStyle: 'preserve-3d', rotateY: reduced ? 0 : tilt, rotateX: reduced ? 0 : 4 }}
-      >
-        <div
-          className="relative h-full w-full overflow-hidden rounded-[1.7rem] text-white"
-          style={{ background: 'linear-gradient(165deg, #0C1B2C 0%, #07101D 55%, #050B14 100%)', transformStyle: 'preserve-3d' }}
-        >
-          <div
-            className="absolute inset-0 opacity-[0.22]"
-            style={{
-              backgroundImage:
-                'linear-gradient(rgba(125,211,252,0.28) 1px, transparent 1px), linear-gradient(90deg, rgba(125,211,252,0.28) 1px, transparent 1px)',
-              backgroundSize: '26px 26px',
-            }}
-          />
-          <div className="absolute inset-x-0 top-0 h-20 rounded-b-3xl bg-gradient-to-b from-sky-500/25 to-transparent" />
-          <div className="absolute left-1/2 top-1.5 z-20 h-3.5 w-14 -translate-x-1/2 rounded-full bg-black/90" />
+    <>
+      <div
+        className="absolute inset-x-0 top-0 h-20 rounded-b-3xl"
+        style={{ background: dark ? 'linear-gradient(to bottom, rgba(56,189,248,0.25), transparent)' : 'linear-gradient(to bottom, rgba(44,169,240,0.18), transparent)' }}
+      />
+      <div className="absolute left-1/2 top-1.5 z-20 h-3.5 w-14 -translate-x-1/2 rounded-full bg-black/90" />
+      <div className="relative z-10 flex h-full flex-col px-3 pb-3 pt-6">
+        <div className="flex items-center justify-between text-[7px] font-semibold" style={{ color: dark ? 'rgba(255,255,255,0.7)' : 'rgba(5,8,11,0.7)' }}>
+          <span>9:41</span>
+          <span className="flex items-center gap-1">
+            <Wifi size={8} /> <span className="h-1.5 w-3 rounded-sm border border-current" />
+          </span>
+        </div>
 
-          <div className="relative z-10 flex h-full flex-col px-3 pb-3 pt-6" style={{ transformStyle: 'preserve-3d' }}>
-            <div className="flex items-center justify-between text-[7px] font-semibold text-white/70" style={{ transform: 'translateZ(14px)' }}>
-              <span>9:41</span>
-              <span className="flex items-center gap-1"><Wifi size={8} /> <span className="h-1.5 w-3 rounded-sm border border-white/60" /></span>
-            </div>
+        <div className="mt-3 flex items-center justify-between">
+          <span className="font-display text-[11px] font-bold tracking-[0.18em]" style={{ color: dark ? '#bae6fd' : '#0C86CC' }}>VELORA</span>
+          <span className="grid h-5 w-5 place-items-center rounded-full bg-sky-400/20 text-[7px]" style={{ color: dark ? '#bae6fd' : '#0C86CC' }}>A</span>
+        </div>
 
-            <div className="mt-4 flex items-center justify-between" style={{ transform: 'translateZ(22px)' }}>
-              <span className="font-display text-[11px] font-bold tracking-[0.18em] text-sky-200">VELORA</span>
-              <span className="grid h-5 w-5 place-items-center rounded-full bg-sky-400/20 text-[7px] text-sky-200">A</span>
-            </div>
-
-            <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.06] p-3 backdrop-blur-sm" style={{ transform: 'translateZ(30px)' }}>
-              <p className="text-[7px] uppercase tracking-[0.16em] text-sky-300/80">Live fleet</p>
-              <p className="mt-1 font-display text-[13px] font-bold leading-tight">Your ride is 4 min away</p>
-              <div className="relative mt-3 h-12 overflow-hidden rounded-xl bg-[#0B2537]/80">
+        {s.id === 'ride' ? (
+          <>
+            <div className="mt-4 rounded-2xl border p-3 backdrop-blur-sm" style={{ borderColor: cardBorder, backgroundColor: cardBg }}>
+              <p className="text-[7px] font-bold uppercase tracking-[0.16em]" style={{ color: kickerColor }}>Live fleet</p>
+              <p className="mt-1 font-display text-[13px] font-bold leading-tight" style={{ color: dark ? '#ffffff' : '#05080B' }}>Your ride is 4 min away</p>
+              <div className="relative mt-3 h-12 overflow-hidden rounded-xl" style={{ backgroundColor: dark ? 'rgba(5,37,55,0.8)' : 'rgba(220,238,255,0.6)' }}>
                 <span className="absolute left-[14%] top-[68%] h-1.5 w-1.5 rounded-full bg-sky-300 shadow-[0_0_10px_#7DD3FC]" />
                 <span className="absolute right-[18%] top-[24%] h-2 w-2 rounded-full bg-lime shadow-[0_0_12px_rgba(125,211,252,0.8)]" />
                 <span className="absolute left-[18%] top-[34%] h-8 w-[58%] rotate-[-24deg] rounded-full border-t-2 border-dashed border-sky-300/80" />
               </div>
             </div>
 
-            <div className="mt-3 flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.06] p-2" style={{ transform: 'translateZ(24px)' }}>
-              <span className="grid h-7 w-7 place-items-center rounded-lg bg-sky-400/15 text-sky-200"><Bike size={14} /></span>
+            <div className="mt-3 flex items-center gap-2 rounded-xl border p-2" style={{ borderColor: cardBorder, backgroundColor: cardBg }}>
+              <span className="grid h-7 w-7 place-items-center rounded-lg" style={{ backgroundColor: dark ? 'rgba(125,211,252,0.15)' : 'rgba(44,169,240,0.15)', color: dark ? '#bae6fd' : '#0C86CC' }}>
+                <Bike size={14} />
+              </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[8px] font-semibold text-white/90">Aqua Drift</p>
-                <p className="text-[7px] text-white/45">Available now · ₹120/hr</p>
+                <p className="truncate text-[8px] font-semibold" style={{ color: dark ? 'rgba(255,255,255,0.9)' : '#05080B' }}>Aqua Drift</p>
+                <p className="text-[7px]" style={{ color: dark ? 'rgba(255,255,255,0.45)' : 'rgba(5,8,11,0.45)' }}>Available now · ₹120/hr</p>
               </div>
-              <span className="rounded-full bg-lime/20 px-1.5 py-0.5 text-[6px] font-bold text-lime">BOOK</span>
+              <span
+                className="rounded-full px-1.5 py-0.5 text-[6px] font-bold"
+                style={{ backgroundColor: 'rgba(163,230,53,0.2)', color: '#a3e635' }}
+              >
+                BOOK
+              </span>
             </div>
+          </>
+        ) : null}
 
-            <div className="mt-auto grid grid-cols-4 gap-1 rounded-2xl border border-white/10 bg-black/30 px-1 py-2 backdrop-blur-md" style={{ transform: 'translateZ(18px)' }}>
-              {[Compass, Navigation, CalendarDays, UserRound].map((Icon, index) => (
-                <span key={index} className={`grid h-6 place-items-center rounded-lg ${index === 0 ? 'bg-sky-400/20 text-sky-200' : 'text-white/45'}`}>
-                  <Icon size={11} />
-                </span>
-              ))}
+        {s.id === 'book' ? (
+          <div className="mt-4 rounded-2xl border p-3" style={{ borderColor: cardBorder, backgroundColor: cardBg }}>
+            <p className="text-[7px] font-bold uppercase tracking-[0.16em]" style={{ color: kickerColor }}>Book a ride</p>
+            <p className="mt-1 font-display text-[15px] font-bold leading-tight" style={{ color: dark ? '#ffffff' : '#05080B' }}>Aqua Drift</p>
+            <p className="text-[7px]" style={{ color: dark ? 'rgba(255,255,255,0.45)' : 'rgba(5,8,11,0.45)' }}>Single rider · ₹120/hr</p>
+            <div className="mt-2 flex items-center justify-between">
+              <span className="font-display text-[11px] font-bold" style={{ color: dark ? '#ffffff' : '#05080B' }}>
+                ₹120<span className="text-[8px] font-semibold">/hr</span>
+              </span>
+              <span
+                className="rounded-full px-1.5 py-0.5 text-[6px] font-bold"
+                style={{ backgroundColor: 'rgba(163,230,53,0.2)', color: '#a3e635' }}
+              >
+                BOOK
+              </span>
+            </div>
+            <p className="mt-2 text-[7px]" style={{ color: dark ? 'rgba(255,255,255,0.45)' : 'rgba(5,8,11,0.45)' }}>Pay at pickup · no upfront payment</p>
+          </div>
+        ) : null}
+
+        {s.id === 'trips' ? (
+          <div className="mt-4 rounded-2xl border p-3" style={{ borderColor: cardBorder, backgroundColor: cardBg }}>
+            <p className="text-[7px] font-bold uppercase tracking-[0.16em]" style={{ color: kickerColor }}>Ride history</p>
+            <p className="mt-1 font-display text-[13px] font-bold leading-tight" style={{ color: dark ? '#ffffff' : '#05080B' }}>12 trips this month</p>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <div className="rounded-xl border p-2" style={{ borderColor: cardBorder, backgroundColor: cardBg }}>
+                <p className="font-display text-[11px] font-bold" style={{ color: dark ? '#ffffff' : '#05080B' }}>2h 41m</p>
+                <p className="text-[6px] font-semibold uppercase tracking-[0.12em]" style={{ color: dark ? 'rgba(255,255,255,0.45)' : 'rgba(5,8,11,0.45)' }}>Riding</p>
+              </div>
+              <div className="rounded-xl border p-2" style={{ borderColor: cardBorder, backgroundColor: cardBg }}>
+                <p className="font-display text-[11px] font-bold" style={{ color: dark ? '#ffffff' : '#05080B' }}>184 km</p>
+                <p className="text-[6px] font-semibold uppercase tracking-[0.12em]" style={{ color: dark ? 'rgba(255,255,255,0.45)' : 'rgba(5,8,11,0.45)' }}>Distance</p>
+              </div>
             </div>
           </div>
+        ) : null}
+
+        <div className="mt-auto pt-3">
+          <div className="grid grid-cols-4 gap-1 rounded-2xl border p-1" style={{ borderColor: tabBorder, backgroundColor: tabBg }}>
+            {[Compass, Navigation, CalendarDays, UserRound].map((Icon, index) => (
+              <span key={index} className={`grid h-6 place-items-center rounded-lg ${index === 0 ? activeTab : tabColor}`}>
+                <Icon size={11} />
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+interface PhoneMockupProps {
+  reduced: boolean;
+  tilt: MotionValue<number>;
+  theme: PhoneTheme;
+  scrollProgress: MotionValue<number>;
+}
+
+function PhoneMockup({ reduced, tilt, theme, scrollProgress }: PhoneMockupProps) {
+  const screenFloat = useTransform(scrollProgress, [APP_SECTION_START, APP_SECTION_END], [0, PHONE_SCREEN_COUNT - 1]);
+  const [screen, setScreen] = useState(0);
+  useMotionValueEvent(screenFloat, 'change', (value) => {
+    setScreen(Math.max(0, Math.min(PHONE_SCREEN_COUNT - 1, Math.round(value))));
+  });
+  const dark = theme === 'dark';
+  const shadowX = useTransform(tilt, (t) => (t < 0 ? -4 : 4) * Math.min(1, Math.abs(t) / 6));
+  const shadowY = useTransform(tilt, (t) => Math.abs(t) * 0.6);
+
+  return (
+    <div className="relative mx-auto w-[158px] sm:w-[206px] lg:w-[224px]" style={{ perspective: 1000, contain: 'layout style' }} aria-hidden="true">
+      <motion.div
+        className={`absolute -inset-6 rounded-full bg-aqua/25 blur-3xl ${reduced ? '' : 'animate-pulse-glow'}`}
+        style={reduced ? undefined : { x: shadowX, y: shadowY }}
+      />
+      <motion.div
+        className={`relative aspect-[9/18.6] rounded-[2.2rem] border-[5px] p-1.5 shadow-[0_32px_90px_rgba(2,20,40,0.55)] ${
+          dark ? 'border-pearl/80 bg-[#050b14]' : 'border-[#D8E4F0] bg-white'
+        }`}
+        style={{ transformStyle: 'preserve-3d', rotateY: reduced ? 0 : tilt, rotateX: reduced ? 0 : 2 }}
+      >
+        <div className="relative h-full w-full overflow-hidden rounded-[1.7rem]" style={{ transformStyle: 'preserve-3d' }}>
+          <motion.div className="absolute inset-0" animate={{ opacity: dark ? 1 : 0 }} transition={{ duration: 0.45, ease: 'easeInOut' }}>
+            <PhoneScreenBody screen={screen} dark />
+          </motion.div>
+          <motion.div className="absolute inset-0" animate={{ opacity: dark ? 0 : 1 }} transition={{ duration: 0.45, ease: 'easeInOut' }}>
+            <PhoneScreenBody screen={screen} dark={false} />
+          </motion.div>
         </div>
       </motion.div>
-      <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-sky-300/25 bg-midnight/80 px-3 py-1 font-display text-[8px] font-bold uppercase tracking-[0.2em] text-lime backdrop-blur-md">
+      <div
+        className={`absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border px-3 py-1 font-display text-[8px] font-bold uppercase tracking-[0.2em] backdrop-blur-md ${
+          dark ? 'border-sky-300/25 bg-midnight/80 text-lime' : 'border-sky-300/25 bg-white/80 text-sky-deep'
+        }`}
+      >
         Live on Android
       </div>
     </div>
   );
 }
 
-function AppSectionContent({ reduced, tilt }: { reduced: boolean; tilt: MotionValue<number> }) {
+function AppSectionContent({ reduced, tilt, scrollProgress }: { reduced: boolean; tilt: MotionValue<number>; scrollProgress: MotionValue<number> }) {
   const [device, setDevice] = useState<Device>('desktop');
   const [installOpen, setInstallOpen] = useState(false);
+  const [theme, setTheme] = useState<PhoneTheme>('dark');
+  const [qrOpen, setQrOpen] = useState(false);
 
   useEffect(() => {
     const agent = navigator.userAgent || '';
@@ -248,7 +342,13 @@ function AppSectionContent({ reduced, tilt }: { reduced: boolean; tilt: MotionVa
     setDevice(/Android/i.test(agent) ? 'android' : ios ? 'ios' : 'desktop');
   }, []);
 
-  const qrProminent = device !== 'android';
+  const qrCard = (
+    <div className="flex h-[208px] w-[168px] flex-col items-center justify-center rounded-[1.75rem] bg-white p-3 shadow-[inset_0_0_0_1px_rgba(5,8,11,0.08)]">
+      <div className="flex justify-center">
+        <QRCode value={APK_URL} size={120} level="M" bgColor="#ffffff" fgColor="#05080B" />
+      </div>
+    </div>
+  );
 
   return (
     <div
@@ -285,19 +385,31 @@ function AppSectionContent({ reduced, tilt }: { reduced: boolean; tilt: MotionVa
           </ul>
 
           <div className="mt-7 flex flex-wrap items-center gap-3">
-            <span className="relative inline-flex">
-              <span
-                aria-hidden="true"
-                className={`absolute -inset-1 rounded-full bg-lime/35 blur-lg ${reduced ? '' : 'animate-pulse-glow'}`}
-              />
-              <a
-                href={APK_URL}
-                className="btn-neon relative inline-flex items-center gap-2"
-                aria-label="Download APK from GitHub Releases"
+            <a href={APK_URL} className="btn-neon relative inline-flex items-center gap-2" aria-label="Download APK from GitHub Releases">
+              <ArrowDownToLine size={16} aria-hidden="true" /> Download APK
+            </a>
+
+            {device === 'desktop' ? (
+              <div className="flex items-center gap-4">
+                {qrCard}
+                <div>
+                  <p className="font-display text-[11px] font-bold uppercase tracking-[0.14em] text-pearl">Scan to download</p>
+                  <p className="mt-1 text-[10px] text-pearl/50">Opens the latest APK from GitHub</p>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setQrOpen((value) => !value)}
+                aria-expanded={qrOpen}
+                className="focus-ring rounded-full border border-white/15 px-4 py-2 font-display text-[10px] font-semibold uppercase tracking-[0.16em] text-pearl/70 hover:border-lime/40 hover:text-lime"
               >
-                <ArrowDownToLine size={16} aria-hidden="true" /> Download APK
-              </a>
-            </span>
+                {qrOpen ? 'Hide QR' : 'Show QR'}
+              </button>
+            )}
+
+            {qrOpen && device !== 'desktop' ? qrCard : null}
+
             <span className="font-display text-[10px] font-semibold uppercase tracking-[0.18em] text-pearl/45">Android 7.0+</span>
             <button
               type="button"
@@ -349,22 +461,19 @@ function AppSectionContent({ reduced, tilt }: { reduced: boolean; tilt: MotionVa
           </div>
         </div>
 
-        <div className={`flex flex-col items-center justify-center gap-7 ${qrProminent ? '' : 'lg:justify-center'}`}>
-          <PhoneMockup reduced={reduced} tilt={tilt} />
-          <div
-            className={`w-full max-w-[240px] rounded-3xl border bg-panel/75 p-4 text-center shadow-glass backdrop-blur-xl ${
-              qrProminent ? 'border-lime/40 shadow-glow' : 'border-white/15'
-            }`}
-            style={{ contain: 'layout paint style' }}
-          >
-            <div className="mx-auto w-fit rounded-2xl bg-white p-2.5">
-              <QRCode value={APK_URL} size={qrProminent ? 108 : 92} bgColor="#ffffff" fgColor="#0F172A" level="M" />
-            </div>
-            <p className="mt-3 font-display text-[11px] font-bold uppercase tracking-[0.14em] text-pearl">
-              {qrProminent ? 'Scan with your Android phone' : 'Or scan to download'}
-            </p>
-            <p className="mt-1 text-[10px] text-pearl/50">Opens the latest APK from GitHub</p>
+        <div className="flex flex-col items-center justify-center gap-7">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setTheme((value) => (value === 'dark' ? 'light' : 'dark'))}
+              aria-label={theme === 'dark' ? 'Switch to light app theme' : 'Switch to dark app theme'}
+              className="focus-ring grid h-9 w-9 place-items-center rounded-full border border-white/15 bg-panel/60 text-pearl/70 transition-colors hover:border-lime/40 hover:text-lime"
+            >
+              {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+            </button>
+            <span className="font-display text-[9px] font-bold uppercase tracking-[0.24em] text-pearl/45">App theme</span>
           </div>
+          <PhoneMockup reduced={reduced} tilt={tilt} theme={theme} scrollProgress={scrollProgress} />
         </div>
       </div>
     </div>
@@ -374,9 +483,10 @@ function AppSectionContent({ reduced, tilt }: { reduced: boolean; tilt: MotionVa
 function StaticGetAppSection() {
   const reduced = useReducedMotion() ?? false;
   const tilt = useMotionValue(0);
+  const scrollProgress = useMotionValue(0);
   return (
     <section id="get-the-app" aria-labelledby="get-app-title" className="container-shell relative z-10 pb-28">
-      <AppSectionContent reduced={reduced} tilt={tilt} />
+      <AppSectionContent reduced={reduced} tilt={tilt} scrollProgress={scrollProgress} />
     </section>
   );
 }
@@ -394,7 +504,7 @@ function ScrollLinkedGetAppSection({ rootRef }: { rootRef: RefObject<HTMLDivElem
       const scrollable = Math.max(1, root.offsetHeight - window.innerHeight);
       const progress = Math.max(0, Math.min(1, (window.scrollY - rootTop) / scrollable));
       scrollProgress.set(progress);
-      const inBand = progress >= APP_SECTION_START - 0.01 && progress <= APP_SECTION_END;
+      const inBand = progress >= APP_SECTION_START - 0.01 && progress <= APP_SECTION_END + 0.01;
       setActive((current) => (current === inBand ? current : inBand));
     };
     update();
@@ -417,7 +527,7 @@ function ScrollLinkedGetAppSection({ rootRef }: { rootRef: RefObject<HTMLDivElem
     [36, 0, 0, -24],
   );
   const scale = useTransform(scrollProgress, [APP_SECTION_START - 0.02, APP_SECTION_START + 0.03], [0.98, 1]);
-  const tilt = useTransform(scrollProgress, [APP_SECTION_START, APP_SECTION_PROGRESS, APP_SECTION_END], [-14, 9, -5]);
+  const tilt = useTransform(scrollProgress, [APP_SECTION_START, APP_SECTION_PROGRESS, APP_SECTION_END], [-6, 6, -6]);
 
   useEffect(() => {
     if (window.location.hash !== '#get-the-app') return undefined;
@@ -445,7 +555,7 @@ function ScrollLinkedGetAppSection({ rootRef }: { rootRef: RefObject<HTMLDivElem
               className="pointer-events-auto max-h-full w-full max-w-6xl overflow-y-auto overscroll-contain"
               style={{ y: reduced ? 0 : y, scale: reduced ? 1 : scale }}
             >
-              <AppSectionContent reduced={reduced} tilt={tilt} />
+              <AppSectionContent reduced={reduced} tilt={tilt} scrollProgress={scrollProgress} />
             </motion.div>
           </motion.section>
         ) : null}
